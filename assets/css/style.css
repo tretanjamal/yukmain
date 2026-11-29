@@ -515,12 +515,12 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 
 /* Hero kanan + maskot */
 .hero-kanan{position:relative;min-width:0}
-.hero-merek-baris{display:grid;grid-template-columns:auto 1fr;align-items:stretch;column-gap:14px}
+.hero-merek-baris{display:grid;grid-template-columns:minmax(0,79fr) minmax(0,21fr);align-items:stretch;column-gap:14px}
 .hero-merek-kiri{display:flex;flex-direction:column;gap:8px;min-width:0}
 .hero-merek-kiri .hero-slogan{margin:0}
 .maskot{position:relative;display:block;background:none;align-self:start;justify-self:end}
 .maskot img{height:120px;width:auto;max-width:none;filter:drop-shadow(0 10px 14px rgba(27,26,51,.25));transform-origin:50% 100%}
-.maskot-balon{position:absolute;top:12%;right:calc(100% + 6px);white-space:normal;width:max-content;max-width:136px;padding:8px 12px;border-radius:14px 4px 14px 14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-md);font-size:.8rem;font-weight:700;color:var(--ink);text-align:left}
+.maskot-balon{position:absolute;bottom:calc(100% + 8px);right:0;white-space:normal;width:max-content;max-width:150px;padding:7px 12px;border-radius:14px 14px 4px 14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-md);font-size:.8rem;font-weight:700;color:var(--ink);text-align:left}
 .maskot.lompat img{animation:lompat .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes lompat{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-22px) scale(1.04,.96)}60%{transform:translateY(0) scale(1.06,.94)}100%{transform:none}}
 
@@ -873,11 +873,19 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 /* Mode dengan ilustrasi sampul */
 .pemuat-sampul{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0}
 .pemuat-sampul img{width:100%;height:100%;object-fit:cover}
-.pemuat.ada-sampul::before{content:"";position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
-.pemuat.ada-sampul .pemuat-hias,.pemuat.ada-sampul .pemuat-logo{display:none}
-.pemuat.ada-sampul .pemuat-judul-kecil{color:#3A2410;text-shadow:0 2px 0 #fff,0 0 12px #fff}
-.pemuat.ada-sampul .pemuat-salam{background:rgba(255,255,255,.9);color:#2B2170;border-color:rgba(0,0,0,.06)}
-.pemuat.ada-sampul .pemuat-catatan{color:#3A2410;text-shadow:0 1px 0 #fff,0 0 10px #fff;opacity:1}
+.pemuat.tema-sampul::before{content:"";position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
+.pemuat.tema-sampul{background:linear-gradient(160deg,#FFF8EC 0%,#F6F0FF 55%,#E9E4FF 100%);color:#2B2170}
+.pemuat.tema-sampul .pemuat-hias,.pemuat.ada-sampul .pemuat-logo{display:none}
+.pemuat.tema-sampul .pemuat-sampul img{filter:blur(16px) saturate(1.05);transform:scale(1.08);opacity:.55;transition:filter .7s ease,opacity .7s ease,transform .7s ease}
+.pemuat.tema-sampul.ada-sampul .pemuat-sampul img{filter:none;transform:none;opacity:1}
+.pemuat.tema-sampul .pemuat-nama{color:#2B2170}
+.pemuat.tema-sampul .pemuat-tahap p{color:#4A3F7A;opacity:1}
+.pemuat.tema-sampul .pemuat-bar{background:rgba(43,33,112,.12)}
+.pemuat.tema-sampul .pemuat-bar i{background:linear-gradient(90deg,#4F46E5,#7C3AED)}
+.pemuat.tema-sampul .pemuat-persen{color:#2B2170;opacity:1}
+.pemuat.tema-sampul .pemuat-judul-kecil{color:#3A2410;text-shadow:0 2px 0 #fff,0 0 12px #fff}
+.pemuat.tema-sampul .pemuat-salam{background:rgba(255,255,255,.9);color:#2B2170;border-color:rgba(0,0,0,.06)}
+.pemuat.tema-sampul .pemuat-catatan{color:#3A2410;text-shadow:0 1px 0 #fff,0 0 10px #fff;opacity:1}
 @media (max-width:720px){.huruf{text-shadow:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,2px 2px #fff,-2px -2px #fff,2px -2px #fff,-2px 2px #fff,0 7px 0 rgba(30,16,80,.32)}.pita{padding:9px 34px}}
 .lambai{display:inline-block;transform-origin:70% 70%;animation:lambai 1.8s ease-in-out infinite}
 @keyframes lambai{0%,55%,100%{transform:rotate(0)}10%,30%{transform:rotate(16deg)}20%,40%{transform:rotate(-8deg)}}
@@ -910,3 +918,7 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 @keyframes jalan-teks{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.pengumuman-jalur{white-space:normal;-webkit-mask-image:none;mask-image:none}.pengumuman-teks{padding-left:0}}
 @media (max-width:720px){.pengumuman{margin-top:18px;gap:8px}.pengumuman-label{padding:5px 8px}}
+
+/* Logo bertulisan di hero */
+.hero-merek{margin:0;line-height:0}
+.hero-lockup{display:block;width:100%;max-width:560px;height:auto;filter:drop-shadow(0 10px 18px rgba(27,26,51,.12))}

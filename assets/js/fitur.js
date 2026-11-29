@@ -467,14 +467,13 @@ function bukaBantuan() {
   const PESAN = ['Ayo belajar sambil bermain! 🎮', 'Kamu hebat! ⭐', 'Coba tombol Acak, yuk! 🎲', 'Jangan lupa minum air ya 💧', 'Bingung? Tanya guru dulu 🙋', 'Satu game lagi? 😄', 'Belajar itu seru! 📚'];
   img.onerror = () => { tombol.hidden = true; };
   img.src = m.sapa; tombol.hidden = false;
-  // Kepala maskot sejajar ujung atas logo, kaki sejajar bawah teks slogan
+  // Maskot setinggi logo bertulisan: kepala sejajar tepi atas, kaki sejajar tepi bawah
   function aturUkuran() {
-    if (tombol.hidden || !$('heroLogo')) return;
-    const logo = $('heroLogo').getBoundingClientRect(), kiri = tombol.previousElementSibling.getBoundingClientRect();
-    const r = document.createRange(); r.selectNodeContents($('heroSlogan')); const t = r.getBoundingClientRect();
-    const h = Math.round(t.bottom - logo.top);
-    if (h > 40) { img.style.height = h + 'px'; tombol.style.marginTop = Math.round(logo.top - kiri.top) + 'px'; }
+    const lk = $('heroLockup'); if (tombol.hidden || !lk) return;
+    const L = lk.getBoundingClientRect(), kiri = tombol.previousElementSibling.getBoundingClientRect();
+    if (L.height > 40) { img.style.height = Math.round(L.height) + 'px'; tombol.style.marginTop = Math.round(L.top - kiri.top) + 'px'; }
   }
+  $('heroLockup').addEventListener('load', aturUkuran);
   img.addEventListener('load', aturUkuran);
   addEventListener('resize', aturUkuran);
   if (window.ResizeObserver) new ResizeObserver(() => aturUkuran()).observe(tombol.previousElementSibling);

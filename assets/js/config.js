@@ -11,7 +11,8 @@ const CONFIG = {
   // Identitas portal
   NAMA: 'Yuk Main',
   SLOGAN: 'Belajar sambil bermain',
-  LOGO: 'assets/img/logo.svg',          // ganti dengan logo Anda (PNG/SVG persegi)
+  LOGO: 'assets/img/logo.webp',          // ikon persegi (header, footer, layar memuat)
+  LOGO_TULISAN: 'assets/img/logo-tulisan.webp',   // logo + tulisan + slogan (hero)
 
   // Maskot opsional (kosongkan bila belum punya). Lihat ASET-DAN-PROMPT.md
   MASKOT: {

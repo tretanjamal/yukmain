@@ -20,6 +20,8 @@ NAMA = sys.argv[1] if len(sys.argv) > 1 else "Yuk Main"
 SLOGAN = sys.argv[2] if len(sys.argv) > 2 else "Gim edukasi, MPI & Lab Maya untuk PAUD sampai SMA"
 
 UNGU_A, UNGU_B = (91, 80, 240), (124, 58, 237)
+LOGO_WARNA = ((255, 143, 51), (245, 106, 13))   # oranye satu warna (gradasi halus atas-bawah)
+LOGO_DIAGONAL = False
 KUNING, PUTIH = (255, 176, 32), (255, 255, 255)
 TINTA, TINTA_2, KERTAS = (27, 26, 51), (85, 84, 108), (247, 246, 242)
 WARNA_KARTU = [(79, 70, 229), (14, 159, 154), (234, 106, 18)]
@@ -52,33 +54,49 @@ def gradien(w, h, c1, c2):
     return kecil.resize((w, h), Image.BICUBIC)
 
 
-def gambar_mark(ukuran, bulat=True, skala=1.0, latar_penuh=False):
-    """Logo: kotak ungu + segitiga 'play' putih + kilau kuning (koordinat sama dengan logo.svg, satuan 64)."""
-    S = ukuran * 4                       # supersampling agar tepi halus
+def gambar_mark(ukuran, bulat=True, skala=1.0, latar_penuh=False, warna=None):
+    """Logo Yuk Main: satu warna oranye, tombol play putih bergaya stiker, kilau kuning bergaris putih.
+    Koordinat sama dengan assets/img/logo.svg (satuan 64)."""
+    S = ukuran * 4                        # supersampling agar tepi halus
     k = S / 64.0
-    img = gradien(S, S, UNGU_A, UNGU_B).convert("RGBA")
+    # Satu warna oranye (huruf "Y" pada tulisan Yuk Main) dengan gradasi halus atas-bawah
+    img = gradien(S, S, (255, 143, 51), (245, 106, 13)).convert("RGBA") if False else Image.new("RGBA", (S, S))
+    px_atas, px_bawah = (warna or LOGO_WARNA)
+    if px_atas == px_bawah or (warna or LOGO_WARNA) is LOGO_WARNA and LOGO_DIAGONAL is False:
+        dd = ImageDraw.Draw(img)
+        for y in range(S):
+            t = y / (S - 1)
+            dd.line([(0, y), (S, y)], fill=tuple(int(px_atas[c] + (px_bawah[c] - px_atas[c]) * t) for c in range(3)) + (255,))
+    else:
+        img = gradien(S, S, px_atas, px_bawah).convert("RGBA")
     if bulat and not latar_penuh:
         mask = Image.new("L", (S, S), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(16 * k), fill=255)
         img.putalpha(mask)
-    d = ImageDraw.Draw(img)
+        ImageDraw.Draw(img).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(16 * k), outline=PUTIH + (255,), width=int(3 * k))
 
     def T(x, y):                          # skala isi terhadap pusat (untuk ikon maskable)
         return ((32 + (x - 32) * skala) * k, (32 + (y - 32) * skala) * k)
 
-    tri = [T(24, 20.5), T(24, 43.5), T(43.5, 32)]
-    d.polygon(tri, fill=PUTIH)
-    lebar = 7 * k * skala
-    for i in range(3):
-        d.line([tri[i], tri[(i + 1) % 3]], fill=PUTIH, width=int(lebar))
-    for (x, y) in tri:
-        r = lebar / 2
-        d.ellipse([x - r, y - r, x + r, y + r], fill=PUTIH)
-    kilau = [(50, 7.5), (52.1, 12.4), (57, 14.5), (52.1, 16.6), (50, 21.5), (47.9, 16.6), (43, 14.5), (47.9, 12.4)]
-    d.polygon([T(x, y) for (x, y) in kilau], fill=KUNING)
-    cx, cy = T(13, 51)
-    r = 2.6 * k * skala
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=KUNING + (230,))
+    def segitiga(dy, warna):
+        lap = Image.new("RGBA", (S, S), (0, 0, 0, 0)); dd = ImageDraw.Draw(lap)
+        tri = [T(25, 20.5 + dy), T(25, 43.5 + dy), T(44.5, 32 + dy)]
+        dd.polygon(tri, fill=warna)
+        lebar = 8 * k * skala
+        for i in range(3):
+            dd.line([tri[i], tri[(i + 1) % 3]], fill=warna, width=int(lebar))
+        for (x, y) in tri:
+            r = lebar / 2
+            dd.ellipse([x - r, y - r, x + r, y + r], fill=warna)
+        img.alpha_composite(lap)
+
+    segitiga(2.5, (30, 16, 80, 77))       # bayangan tegas seperti huruf stiker
+    segitiga(0, PUTIH + (255,))
+    kilau = [(51, 6.5), (53.2, 11.6), (58.3, 13.8), (53.2, 16), (51, 21.1), (48.8, 16), (43.7, 13.8), (48.8, 11.6)]
+    cx, cy = 51, 13.8
+    d = ImageDraw.Draw(img)
+    d.polygon([T(cx + (x - cx) * 1.28, cy + (y - cy) * 1.28) for (x, y) in kilau], fill=PUTIH + (255,))
+    d.polygon([T(x, y) for (x, y) in kilau], fill=(255, 194, 26, 255))
     return img.resize((ukuran, ukuran), Image.LANCZOS)
 
 
@@ -146,25 +164,32 @@ def buat_og():
         d.polygon([(x, y - r * 2), (x + r * .5, y - r * .5), (x + r * 2, y), (x + r * .5, y + r * .5), (x, y + r * 2), (x - r * .5, y + r * .5), (x - r * 2, y), (x - r * .5, y - r * .5)], fill=KUNING)
 
     d = ImageDraw.Draw(img)
-    img.alpha_composite(gambar_mark(104), (80, 78))
-    maks = 560
-    uk = 84
-    f_nama = font(F_HITAM, uk)
-    while d.textlength(NAMA, font=f_nama) > maks and uk > 52:
-        uk -= 4
+    lockup = os.path.join(OUT, "logo-tulisan.png")
+    if os.path.exists(lockup):                      # logo + tulisan buatan Anda
+        lk = Image.open(lockup).convert("RGBA")
+        lw = 600; lk = lk.resize((lw, round(lk.height * lw / lk.width)), Image.LANCZOS)
+        img.alpha_composite(lk, (60, 150))
+        y = 150 + lk.height
+    else:
+        img.alpha_composite(gambar_mark(104), (80, 78))
+        maks = 560
+        uk = 84
         f_nama = font(F_HITAM, uk)
-    baris_nama = bungkus_teks(d, NAMA, f_nama, maks)[:2]
-    y = 250
-    for b in baris_nama:
-        lw = d.textlength(b, font=f_nama)
-        d.rounded_rectangle([76, y + uk * 0.52, 84 + lw, y + uk * 0.92], radius=6, fill=KUNING)
-        d.text((80, y), b, font=f_nama, fill=TINTA)
-        y += int(uk * 1.08)
-    f_slogan = font(F_SEDANG, 32)
-    y += 10
-    for b in bungkus_teks(d, SLOGAN, f_slogan, maks)[:2]:
-        d.text((80, y), b, font=f_slogan, fill=TINTA_2)
-        y += 44
+        while d.textlength(NAMA, font=f_nama) > maks and uk > 52:
+            uk -= 4
+            f_nama = font(F_HITAM, uk)
+        baris_nama = bungkus_teks(d, NAMA, f_nama, maks)[:2]
+        y = 250
+        for b in baris_nama:
+            lw = d.textlength(b, font=f_nama)
+            d.rounded_rectangle([76, y + uk * 0.52, 84 + lw, y + uk * 0.92], radius=6, fill=KUNING)
+            d.text((80, y), b, font=f_nama, fill=TINTA)
+            y += int(uk * 1.08)
+        f_slogan = font(F_SEDANG, 32)
+        y += 10
+        for b in bungkus_teks(d, SLOGAN, f_slogan, maks)[:2]:
+            d.text((80, y), b, font=f_slogan, fill=TINTA_2)
+            y += 44
     f_pill = font(F_TEBAL, 24)
     x, y = 80, max(y + 22, 510)
     for teks, warna in [("Gratis", (22, 163, 74)), ("Tanpa login", WARNA_KARTU[0]), ("HP · Laptop · Papan interaktif", WARNA_KARTU[2])]:
@@ -176,8 +201,34 @@ def buat_og():
     img.convert("RGB").save(os.path.join(OUT, "og-image.png"), optimize=True)
 
 
+def ikon_dari_logo(sumber, ukuran, latar=None, skala=1.0):
+    """Ikon dari logo.png Anda. latar=None → transparan; latar=warna → latar penuh (maskable / iPhone)."""
+    lg = Image.open(sumber).convert("RGBA")
+    kanvas = Image.new("RGBA", (ukuran, ukuran), (latar + (255,)) if latar else (0, 0, 0, 0))
+    u = round(ukuran * skala); lg = lg.resize((u, u), Image.LANCZOS)
+    kanvas.alpha_composite(lg, ((ukuran - u) // 2, (ukuran - u) // 2))
+    return kanvas
+
+
+def simpan_kecil(img, path):
+    """Simpan ikon PNG dengan palet 256 warna (ukuran file ±90% lebih kecil, tampilan tetap)."""
+    img.convert("RGBA").quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    sumber = os.path.join(OUT, "logo.png")
+    if os.path.exists(sumber):
+        lg = Image.open(sumber).convert("RGBA")
+        latar = lg.getpixel((lg.width // 2, lg.height // 2 + lg.height // 3))[:3]   # warna oranye bagian dalam logo
+        simpan_kecil(ikon_dari_logo(sumber, 192), os.path.join(OUT, "icon-192.png"))
+        simpan_kecil(ikon_dari_logo(sumber, 512), os.path.join(OUT, "icon-512.png"))
+        simpan_kecil(ikon_dari_logo(sumber, 512, latar, 0.8), os.path.join(OUT, "icon-maskable-512.png"))
+        simpan_kecil(ikon_dari_logo(sumber, 180, latar, 0.92), os.path.join(OUT, "apple-touch-icon.png"))
+        simpan_kecil(ikon_dari_logo(sumber, 32), os.path.join(OUT, "favicon-32.png"))
+        buat_og()
+        print("Selesai (dari logo.png) -> " + OUT)
+        return
     gambar_mark(192).save(os.path.join(OUT, "icon-192.png"), optimize=True)
     gambar_mark(512).save(os.path.join(OUT, "icon-512.png"), optimize=True)
     gambar_mark(512, skala=0.74, latar_penuh=True).convert("RGB").save(os.path.join(OUT, "icon-maskable-512.png"), optimize=True)

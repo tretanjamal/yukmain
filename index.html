@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#4F46E5">
   <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/img/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
@@ -38,22 +38,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=8">
+  <link rel="stylesheet" href="assets/css/style.css?v=13">
 
-  <script src="assets/js/config.js?v=8" defer></script>
-  <script src="assets/js/app.js?v=8" defer></script>
-  <script src="assets/js/fitur.js?v=8" defer></script>
-  <script src="assets/js/admin.js?v=8" defer></script>
+  <script src="assets/js/config.js?v=13" defer></script>
+  <script src="assets/js/app.js?v=13" defer></script>
+  <script src="assets/js/fitur.js?v=13" defer></script>
+  <script src="assets/js/admin.js?v=13" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
-  <div class="pemuat" id="pemuat" role="dialog" aria-modal="true" aria-labelledby="pemuatJudul">
+  <div class="pemuat tema-sampul" id="pemuat" role="dialog" aria-modal="true" aria-labelledby="pemuatJudul">
     <!-- Ilustrasi sampul sambutan (opsional, atur di config.js → SAMBUTAN) -->
     <picture class="pemuat-sampul" id="pemuatSampul" hidden><source id="pemuatSampulPotret" media="(orientation: portrait)"><img id="pemuatSampulImg" alt=""></picture>
     <div class="pemuat-hias" aria-hidden="true"><span>🎮</span><span>📚</span><span>🧪</span><span>⭐</span><span>✏️</span><span>🔢</span><span>🎨</span><span>🧩</span></div>
     <button class="pemuat-layar" id="pemuatLayar" aria-label="Layar penuh" title="Layar penuh" hidden><span data-ic="expand"></span></button>
     <div class="pemuat-isi">
-      <div class="pemuat-logo" id="pemuatLogo"><img src="assets/img/logo.svg" alt="" width="96" height="96"></div>
+      <div class="pemuat-logo" id="pemuatLogo"><img src="assets/img/logo.webp" alt="" width="96" height="96"></div>
       <img class="pemuat-maskot" id="pemuatMaskot" alt="" hidden>
       <div class="pemuat-tahap" id="pemuatMuat">
         <b class="pemuat-nama" id="pemuatNama">Yuk Main</b>
@@ -78,7 +78,7 @@
   <header class="header" id="header">
     <div class="wrap header-isi">
       <a class="merek" href="./" aria-label="Beranda">
-        <span class="logo" id="logoPortal"><img src="assets/img/logo.svg" alt="" width="40" height="40"></span>
+        <span class="logo" id="logoPortal"><img src="assets/img/logo.webp" alt="" width="40" height="40"></span>
         <span class="merek-teks"><b id="namaPortal">Yuk Main</b><span id="sloganPortal">Belajar sambil bermain</span></span>
       </a>
       <nav class="nav-desk" aria-label="Navigasi utama">
@@ -103,8 +103,7 @@
         <span class="pill"><span class="dot"></span><span>Gratis untuk guru &amp; siswa, PAUD sampai SMA</span></span>
         <div class="hero-merek-baris">
           <div class="hero-merek-kiri">
-          <h1 class="hero-merek" id="judulHero"><img class="hero-logo" id="heroLogo" src="assets/img/logo.svg" alt="" width="84" height="84"><span class="huruf-warna" id="heroNama">Yuk Main</span></h1>
-            <p class="hero-slogan" id="heroSlogan">Belajar sambil bermain</p>
+            <h1 class="hero-merek" id="judulHero"><img class="hero-lockup" id="heroLockup" src="assets/img/logo-tulisan.webp" alt="Yuk Main — Belajar sambil bermain" width="1000" height="310"></h1>
           </div>
           <!-- Maskot interaktif: tampil bila CONFIG.MASKOT.sapa diisi -->
           <button class="maskot" id="maskot" hidden aria-label="Maskot, ketuk untuk pesan semangat"><img id="maskotImg" alt=""><span class="maskot-balon" id="maskotBalon">Psst… ketuk aku!</span></button>
@@ -258,7 +257,7 @@
   <!-- ================= FOOTER ================= -->
   <footer class="footer">
     <div class="wrap footer-atas">
-      <div class="merek footer-merek"><span class="logo" id="logoFooter"><img src="assets/img/logo.svg" alt="" width="40" height="40"></span><span class="merek-teks"><b id="namaFooter">Yuk Main</b><span id="sloganFooter">Belajar sambil bermain</span></span></div>
+      <div class="merek footer-merek"><span class="logo" id="logoFooter"><img src="assets/img/logo.webp" alt="" width="40" height="40"></span><span class="merek-teks"><b id="namaFooter">Yuk Main</b><span id="sloganFooter">Belajar sambil bermain</span></span></div>
       <div class="footer-tengah">
         <div class="sosmed footer-sosmed" id="footerSosmed"></div>
         <button class="btn btn-ghost btn-sm" data-act="pengembang"><span data-ic="users"></span>Pengembang</button>

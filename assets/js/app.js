@@ -403,7 +403,7 @@ function renderSorotan() {
     return `<div class="slide${on ? ' aktif' : ''}" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${list.length}"${on ? '' : ' aria-hidden="true"'}>
       <div class="slide-media"><img src="${esc(sampul(g))}" alt="" ${i ? 'loading="lazy"' : ''} ${imgErrG(g.id)}></div>
       <div class="slide-isi">
-        <div class="slide-atas"><span class="slide-merek"><img src="${esc(CONFIG.LOGO || 'assets/img/logo.svg')}" alt="">${esc(CONFIG.NAMA)}</span><span class="slide-badge">${label}</span></div>
+        <div class="slide-atas"><span class="slide-merek"><img src="${esc(CONFIG.LOGO || 'assets/img/logo.webp')}" alt="">${esc(CONFIG.NAMA)}</span><span class="slide-badge">${label}</span></div>
         <h2>${esc(g.judul)}</h2>
         <div class="slide-meta">${katInfo(g.kategori).i} ${esc(g.kategori)} · ${f.i} ${esc(f.j)} · ${esc(g.mapel)}</div>
         <div class="slide-aksi">
@@ -924,11 +924,13 @@ const Pemuat = (() => {
 
   // Ilustrasi sampul (opsional): dimuat diam-diam selama progres berjalan.
   const SB = CONFIG.SAMBUTAN || {};
+  if (!(SB.lanskap || SB.potret)) el.classList.remove('tema-sampul');      // tanpa sampul: kembali ke latar ungu
   if (SB.lanskap || SB.potret) {
+    $('pemuatSampul').hidden = false;                                         // tampil samar selama memuat
     const img = $('pemuatSampulImg'), sumber = $('pemuatSampulPotret');
     if (SB.potret) sumber.srcset = SB.potret; else sumber.remove();
     img.onload = () => { sampulSiap = true; if (tampil) pasangSampul(); };
-    img.onerror = () => { sampulSiap = false; };
+    img.onerror = () => { sampulSiap = false; $('pemuatSampul').hidden = true; };
     img.src = SB.lanskap || SB.potret;
   }
   function pasangSampul() { $('pemuatSampul').hidden = false; el.classList.add('ada-sampul'); }
@@ -1023,9 +1025,8 @@ const Pemuat = (() => {
 (function siapkan() {
   document.querySelectorAll('.pilih-fase').forEach(s => { s.innerHTML = FASE.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.k) + ')' : ''}</option>`).join(''); });
   ['namaPortal', 'namaFooter', 'namaFooter2'].forEach(i => { $(i).textContent = CONFIG.NAMA; });
-  $('sloganPortal').textContent = $('sloganFooter').textContent = $('heroSlogan').textContent = CONFIG.SLOGAN;
-  $('heroNama').innerHTML = hurufWarna(CONFIG.NAMA);
-  if (CONFIG.LOGO) $('heroLogo').src = CONFIG.LOGO;
+  $('sloganPortal').textContent = $('sloganFooter').textContent = CONFIG.SLOGAN;
+  if (CONFIG.LOGO_TULISAN) $('heroLockup').src = CONFIG.LOGO_TULISAN;
   $('tahun').textContent = new Date().getFullYear();
   if (CONFIG.LOGO) document.querySelectorAll('.logo img').forEach(img => { img.src = CONFIG.LOGO; });
   const m = CONFIG.MASKOT || {};
