@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Halaman tidak ditemukan</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#F7F6F2;color:#1B1A33;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;
+      background-image:radial-gradient(#E6E2D8 1.4px,transparent 1.6px);background-size:22px 22px}
+    .kotak{background:#fff;border:1px solid #E4E1D8;border-radius:28px;padding:40px 28px;max-width:440px;width:100%;box-shadow:0 24px 48px -16px rgba(27,26,51,.25)}
+    .angka{font-size:4.5rem;font-weight:800;letter-spacing:-.04em;line-height:1;color:#4F46E5}
+    h1{font-size:1.4rem;margin:14px 0 8px}
+    p{color:#55546C;margin-bottom:24px}
+    a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:#4F46E5;color:#fff;font-weight:700;text-decoration:none}
+    a:hover{background:#4338CA}
+    @media (prefers-color-scheme:dark){body{background-color:#0F1020;color:#EDEDF7;background-image:radial-gradient(#1E2038 1.4px,transparent 1.6px)}.kotak{background:#17182B;border-color:#2A2C48}p{color:#AEADC6}.angka{color:#8B8FFF}}
+  </style>
+</head>
+<body>
+  <main class="kotak">
+    <div class="angka">404</div>
+    <h1>Waduh, halamannya tidak ada 🙈</h1>
+    <p>Mungkin link-nya salah ketik atau game-nya sudah dipindah. Yuk kembali ke beranda dan cari lagi.</p>
+    <a id="pulang" href="/">Kembali ke Beranda</a>
+  </main>
+  <script>
+    // Di GitHub Pages tanpa domain sendiri, situs berada di /nama-repo/ → arahkan tombol ke sana.
+    (function () {
+      var seg = location.pathname.split('/').filter(Boolean);
+      if (/\.github\.io$/i.test(location.hostname) && seg.length) document.getElementById('pulang').href = '/' + seg[0] + '/';
+    })();
+  </script>
+</body>
+</html>
