@@ -69,7 +69,7 @@ const Kejutan = (() => {
     if (!daftar.length) { tampilkanToast('Tidak ada game yang cocok dengan filter.'); return; }
     clearTimeout(timer);
     const kotak = $('kejutanKotak');
-    kotak.classList.remove('menang'); $('kejutanAksi').hidden = true;
+    kotak.classList.remove('menang'); $('kejutanAksi').hidden = true; $('kejutanMaskot').hidden = true;
     $('kejutanKet').textContent = 'Mengacak ' + fmt(daftar.length) + ' game' + (S.fase !== 'Semua' || S.mapel !== 'Semua' || S.kategori !== 'Semua' ? ' sesuai filter' : '') + '…';
     const akhir = daftar[Math.floor(Math.random() * daftar.length)];
     const langkah = kurangGerak() ? 0 : 16;                   // ±2,4 detik total, melambat di akhir
@@ -79,6 +79,8 @@ const Kejutan = (() => {
         pilihan = akhir; tampilkan(akhir, true);
         kotak.classList.add('menang'); $('kejutanKet').textContent = '🎉 Terpilih untukmu!';
         $('kejutanAksi').hidden = false; SoundEffects.sukses();
+        const mh = (CONFIG.MASKOT || {}).hore;
+        if (mh) { const km = $('kejutanMaskot'); km.onerror = () => { km.hidden = true; }; km.src = mh; km.hidden = false; }
         return;
       }
       tampilkan(daftar[Math.floor(Math.random() * daftar.length)], false); SoundEffects.klik(); i++;

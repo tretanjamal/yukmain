@@ -517,12 +517,12 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 
 /* Hero kanan + maskot */
 .hero-kanan{position:relative;min-width:0}
-.maskot{position:absolute;left:-34px;bottom:-26px;z-index:5;display:flex;align-items:flex-end;gap:6px;background:none}
+.maskot{position:absolute;left:-36px;top:-40px;z-index:5;display:flex;align-items:flex-start;gap:6px;background:none}
 .maskot img{width:118px;height:auto;filter:drop-shadow(0 10px 14px rgba(27,26,51,.25));transform-origin:50% 100%}
-.maskot-balon{margin-bottom:70px;max-width:180px;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-md);font-size:.8rem;font-weight:700;color:var(--ink);text-align:left}
+.maskot-balon{margin-top:22px;max-width:180px;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-md);font-size:.8rem;font-weight:700;color:var(--ink);text-align:left}
 .maskot.lompat img{animation:lompat .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes lompat{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-22px) scale(1.04,.96)}60%{transform:translateY(0) scale(1.06,.94)}100%{transform:none}}
-@media (max-width:860px){.maskot{left:auto;right:6px;bottom:-18px}.maskot img{width:84px}.maskot-balon{display:none}}
+@media (max-width:860px){.maskot{left:auto;right:6px;top:-30px}.maskot img{width:84px}.maskot-balon{display:none}}
 
 /* Program unggulan */
 .unggulan{margin-top:30px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 26px;border-radius:var(--r-xl);background:var(--accent-soft);border:1.5px solid var(--accent)}
@@ -891,3 +891,11 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 .pemuat-hias span:nth-child(8){bottom:4%;left:44%;animation-delay:-3.5s;font-size:1.8rem}
 @keyframes melayang{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-18px) rotate(10deg)}}
 @media (max-width:720px){.pemuat-hias span{font-size:1.7rem}.pemuat-hias span:nth-child(5),.pemuat-hias span:nth-child(6){display:none}}
+
+/* ================= 11) HERO: LOGO + SLOGAN, MASKOT KEJUTAN ================= */
+.hero-merek{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:4px 0 2px}
+.hero-logo{width:84px;height:84px;border-radius:24px;flex:none;box-shadow:0 14px 28px -12px var(--primary-shadow)}
+.hero-merek .huruf-warna{justify-content:flex-start;font-size:clamp(3rem,2rem + 4vw,5.4rem)}
+.hero-slogan{font-family:'Fredoka',var(--font);font-weight:600;font-size:clamp(1.25rem,1rem + 1vw,1.75rem);color:var(--ink-2);line-height:1.3}
+.kejutan-maskot{width:110px;height:auto;margin:0 auto 4px;animation:lompat .7s cubic-bezier(.3,1.6,.5,1)}
+@media (max-width:720px){.hero-logo{width:62px;height:62px;border-radius:18px}.hero-merek{gap:12px}}

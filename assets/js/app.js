@@ -896,6 +896,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 /* ================= LAYAR MEMUAT & SAMBUTAN ================= */
+// Nama portal berhuruf warna-warni (dipakai di layar sambutan & hero)
+const WARNA_HURUF = ['#FF7A1A', '#2F80FF', '#FFC21A', '#22B573', '#F4405F', '#9B5CF6', '#14B8C4'];
+function hurufWarna(teks) {
+  let n = 0;
+  return String(teks).trim().split(/\s+/).map(kata => '<span class="kata" aria-hidden="true">' + Array.from(kata).map(c => {
+    const i = n++;
+    return `<span class="huruf" style="--w:${WARNA_HURUF[i % WARNA_HURUF.length]};--d:${i * 60}ms;--r:${(i % 2 ? -1 : 1) * (2 + (i % 3))}deg">${esc(c)}</span>`;
+  }).join('') + '</span>').join(' ') + '<span class="sr-only">' + esc(teks) + '</span>';
+}
 const PERNAH_DATANG = !!localStorage.getItem(KUNCI.pernah);   // dibaca sebelum initData menandai kunjungan
 const Pemuat = (() => {
   const el = $('pemuat'), html = document.documentElement;
@@ -967,14 +976,6 @@ const Pemuat = (() => {
     if (gagalMuat && !jumlah) return '📶 Internet sedang lambat. Koleksi muncul begitu koneksi tersambung.';
     return (jumlah ? '✅ ' + fmt(jumlah) + ' game siap dimainkan · ' : '') + 'ketuk di mana saja untuk masuk';
   }
-  const WARNA_HURUF = ['#FF7A1A', '#2F80FF', '#FFC21A', '#22B573', '#F4405F', '#9B5CF6', '#14B8C4'];
-  function hurufWarna(teks) {
-    let n = 0;
-    return String(teks).trim().split(/\s+/).map(kata => '<span class="kata" aria-hidden="true">' + Array.from(kata).map(c => {
-      const i = n++;
-      return `<span class="huruf" style="--w:${WARNA_HURUF[i % WARNA_HURUF.length]};--d:${i * 60}ms;--r:${(i % 2 ? -1 : 1) * (2 + (i % 3))}deg">${esc(c)}</span>`;
-    }).join('') + '</span>').join(' ') + '<span class="sr-only">' + esc(teks) + '</span>';
-  }
   function sapa() {
     if (tampil) return; tampil = true;
     const s = salamWaktu(), nama = String(localStorage.getItem(KUNCI.nama) || '').trim().split(/\s+/).slice(0, 3).join(' ').slice(0, 30);
@@ -1021,7 +1022,9 @@ const Pemuat = (() => {
 (function siapkan() {
   document.querySelectorAll('.pilih-fase').forEach(s => { s.innerHTML = FASE.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.k) + ')' : ''}</option>`).join(''); });
   ['namaPortal', 'namaFooter', 'namaFooter2'].forEach(i => { $(i).textContent = CONFIG.NAMA; });
-  $('sloganPortal').textContent = $('sloganFooter').textContent = CONFIG.SLOGAN;
+  $('sloganPortal').textContent = $('sloganFooter').textContent = $('heroSlogan').textContent = CONFIG.SLOGAN;
+  $('heroNama').innerHTML = hurufWarna(CONFIG.NAMA);
+  if (CONFIG.LOGO) $('heroLogo').src = CONFIG.LOGO;
   $('tahun').textContent = new Date().getFullYear();
   if (CONFIG.LOGO) document.querySelectorAll('.logo img').forEach(img => { img.src = CONFIG.LOGO; });
   const m = CONFIG.MASKOT || {};

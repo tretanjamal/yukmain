@@ -38,12 +38,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=1">
+  <link rel="stylesheet" href="assets/css/style.css?v=2">
 
-  <script src="assets/js/config.js?v=1" defer></script>
-  <script src="assets/js/app.js?v=1" defer></script>
-  <script src="assets/js/fitur.js?v=1" defer></script>
-  <script src="assets/js/admin.js?v=1" defer></script>
+  <script src="assets/js/config.js?v=2" defer></script>
+  <script src="assets/js/app.js?v=2" defer></script>
+  <script src="assets/js/fitur.js?v=2" defer></script>
+  <script src="assets/js/admin.js?v=2" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -105,8 +105,8 @@
     <div class="wrap hero-grid">
       <div class="hero-kiri">
         <span class="pill"><span class="dot"></span><span>Gratis untuk guru &amp; siswa, PAUD sampai SMA</span></span>
-        <h1 id="judulHero">Belajar jadi seru dengan <span class="sorot">game edukasi</span></h1>
-        <p class="hero-sub">Gim edukasi, media pembelajaran interaktif (MPI), dan lab maya. Langsung dimainkan di HP, laptop, maupun papan interaktif kelas.</p>
+        <h1 class="hero-merek" id="judulHero"><img class="hero-logo" id="heroLogo" src="assets/img/logo.svg" alt="" width="84" height="84"><span class="huruf-warna" id="heroNama">Yuk Main</span></h1>
+        <p class="hero-slogan" id="heroSlogan">Belajar sambil bermain</p>
         <label class="cari-besar">
           <span data-ic="search"></span>
           <span class="sr-only">Cari game</span>
@@ -656,6 +656,7 @@
       <div class="handle"></div>
       <div class="modal-head"><h3 id="kejutanJudulModal">🎲 Game Kejutan</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
       <div class="modal-body" style="text-align:center">
+        <img class="kejutan-maskot" id="kejutanMaskot" alt="" hidden>
         <p class="catatan" id="kejutanKet">Mengacak…</p>
         <div class="kejutan-kotak" id="kejutanKotak">
           <img id="kejutanImg" alt="" hidden>

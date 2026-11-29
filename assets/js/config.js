@@ -16,8 +16,8 @@ const CONFIG = {
   // Maskot opsional (kosongkan bila belum punya). Lihat ASET-DAN-PROMPT.md
   MASKOT: {
     sapa: 'assets/img/maskot-sapa.png',                           // mis. 'assets/img/maskot-sapa.png' → tampil di kotak "Ajukan Karya"
-    cari: 'assets/img/maskot-cari.png'                            // mis. 'assets/img/maskot-cari.png' → tampil saat hasil pencarian kosong
-	hore: 'assets/img/maskot-hore.png'                            // mis. 'assets/img/maskot-cari.png'
+    cari: 'assets/img/maskot-cari.png',                            // mis. 'assets/img/maskot-cari.png' → tampil saat hasil pencarian kosong
+    hore: 'assets/img/maskot-hore.png'                            // dipakai saat Kejutan memilih game
   },
 
   // Jumlah kartu yang tampil per bagian sebelum tombol "Tampilkan lagi"
