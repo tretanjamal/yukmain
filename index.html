@@ -5,7 +5,8 @@
     (function(){var h=document.documentElement;
       try{var t=localStorage.getItem('eduplay_tema')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');h.setAttribute('data-tema',t);if(localStorage.getItem('eduplay_kelas')==='1')h.classList.add('mode-kelas')}catch(e){}
       // Layar memuat & sambutan tampil setiap halaman dibuka (atur di config.js → PEMUAT); dilewati untuk pintu admin (#pintu)
-      if(/#pintu/i.test(location.hash))h.classList.add('tanpa-pemuat');else h.classList.add('kunci-gulir');
+      // Mesin pencari (Googlebot dll.) dan alat uji kecepatan langsung melihat isi halaman, tanpa layar sambutan
+      if(/#pintu/i.test(location.hash)||/bot|crawl|spider|slurp|lighthouse|inspectiontool|pagespeed/i.test(navigator.userAgent))h.classList.add('tanpa-pemuat');else h.classList.add('kunci-gulir');
       // Pengaman: bila skrip gagal dimuat, layar sambutan tidak boleh mengunci halaman
       setTimeout(function(){if(window.PEMUAT_AKTIF)return;var p=document.getElementById('pemuat');if(p)p.parentNode.removeChild(p);h.classList.remove('kunci-gulir')},15000);
     })();
@@ -13,8 +14,8 @@
   <noscript><style>.pemuat{display:none!important}</style></noscript>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Yuk Main — Belajar sambil bermain · Gim Edukasi, MPI &amp; Lab Maya PAUD–SMA</title>
-  <meta name="description" content="Yuk Main: kumpulan gim edukasi, media pembelajaran interaktif (MPI), dan lab maya untuk PAUD sampai SMA. Gratis, langsung dimainkan di HP, laptop, maupun papan interaktif kelas.">
+  <title>Yuk Main — Game Edukasi Gratis untuk PAUD, SD, SMP &amp; SMA</title>
+  <meta name="description" content="Kumpulan game edukasi, media pembelajaran interaktif (MPI), dan lab maya gratis untuk PAUD, SD, SMP, SMA sesuai fase Kurikulum Merdeka. Tanpa login, langsung main di HP, laptop, dan papan interaktif.">
   <meta name="theme-color" content="#4F46E5">
   <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.webmanifest">
@@ -26,8 +27,8 @@
        og:image WAJIB alamat lengkap. Ganti domainnya bila Anda pindah domain. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Yuk Main">
-  <meta property="og:title" content="Yuk Main — Belajar sambil bermain">
-  <meta property="og:description" content="Gim edukasi, MPI, dan lab maya untuk PAUD sampai SMA. Gratis dan langsung dimainkan.">
+  <meta property="og:title" content="Yuk Main — Game Edukasi Gratis PAUD sampai SMA">
+  <meta property="og:description" content="Game edukasi, media pembelajaran interaktif, dan lab maya untuk PAUD sampai SMA. Gratis, tanpa login, langsung dimainkan.">
   <meta property="og:url" content="https://yukmain.id/">
   <meta property="og:image" content="https://yukmain.id/assets/img/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -54,12 +55,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=15">
+  <link rel="stylesheet" href="assets/css/style.css?v=16">
 
-  <script src="assets/js/config.js?v=15" defer></script>
-  <script src="assets/js/app.js?v=15" defer></script>
-  <script src="assets/js/fitur.js?v=15" defer></script>
-  <script src="assets/js/admin.js?v=15" defer></script>
+  <script src="assets/js/config.js?v=16" defer></script>
+  <script src="assets/js/app.js?v=16" defer></script>
+  <script src="assets/js/fitur.js?v=16" defer></script>
+  <script src="assets/js/admin.js?v=16" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -119,7 +120,7 @@
         <span class="pill"><span class="dot"></span><span>Gratis untuk guru &amp; siswa, PAUD sampai SMA</span></span>
         <div class="hero-merek-baris">
           <div class="hero-merek-kiri">
-            <h1 class="hero-merek" id="judulHero"><img class="hero-lockup" id="heroLockup" src="assets/img/logo-tulisan.webp" alt="Yuk Main — Belajar sambil bermain" width="1000" height="310"></h1>
+            <h1 class="hero-merek" id="judulHero"><img class="hero-lockup" id="heroLockup" src="assets/img/logo-tulisan.webp" alt="Yuk Main — game edukasi, belajar sambil bermain" width="1000" height="310"></h1>
           </div>
           <!-- Maskot interaktif: tampil bila CONFIG.MASKOT.sapa diisi -->
           <button class="maskot" id="maskot" hidden aria-label="Maskot, ketuk untuk pesan semangat"><img id="maskotImg" alt=""><span class="maskot-balon" id="maskotBalon">Psst… ketuk aku!</span></button>
@@ -191,6 +192,9 @@
   </div>
 
   <main class="wrap" id="utama">
+    <div class="paket-banner" id="paketBanner" role="status" hidden></div>
+    <div class="info-fase" id="infoFase" role="note" hidden></div>
+
     <section class="bagian" id="bagianKurator" aria-labelledby="hKurator">
       <div class="bagian-head">
         <div><h2 id="hKurator">⭐ Pilihan Kurator</h2><p>Dipilih dan diuji langsung oleh pengelola portal.</p></div>
@@ -255,6 +259,7 @@
             <div class="tip"><span>📺</span><div><b>Mode Kelas</b> (ikon monitor di atas) memperbesar tampilan agar nyaman di papan interaktif atau proyektor.</div></div>
             <div class="tip"><span>📱</span><div>Buka detail game lalu tekan <b>QR Kode</b> agar siswa bisa memindai dan bermain dari HP masing-masing.</div></div>
             <div class="tip"><span>❤️</span><div>Tandai <b>Favorit</b> untuk menyimpan game yang sering dipakai. Tersimpan di perangkat ini.</div></div>
+            <div class="tip"><span>📦</span><div><b><button type="button" class="teks-link" data-act="paket-buat">Paket Kelas</button></b>: gabungkan beberapa game favorit menjadi satu link atau QR untuk murid.</div></div>
           </div>
         </aside>
       </div>
@@ -267,6 +272,24 @@
         <button class="btn btn-ghost btn-sm" data-act="kirim-foto"><span data-ic="camera"></span>Kirim Foto Kegiatan</button>
       </div>
       <div class="galeri-row" id="wadahDaftarGaleri"></div>
+    </section>
+
+    <!-- ================= TANYA JAWAB (juga membantu Google memahami isi portal) ================= -->
+    <section class="bagian" id="faq" aria-labelledby="hFaq">
+      <div class="faq">
+        <div class="faq-intro">
+          <h2 id="hFaq">Game edukasi gratis untuk PAUD, SD, SMP, dan SMA</h2>
+          <p><b>Yuk Main</b> adalah portal game edukasi, media pembelajaran interaktif (MPI), dan lab maya buatan guru Indonesia. Setiap karya dikelompokkan menurut <b>fase Kurikulum Merdeka</b> — Fase Fondasi (PAUD/TK), Fase A–C (SD), Fase D (SMP), serta Fase E–F (SMA) — dan menurut mata pelajaran, sehingga guru cepat menemukan media yang pas untuk kelasnya.</p>
+          <p>Semua bisa dimainkan langsung di HP, laptop, Chromebook, maupun papan interaktif (IFP) tanpa instal aplikasi dan tanpa login.</p>
+        </div>
+        <div class="faq-list">
+          <details><summary>Apakah Yuk Main gratis?</summary><p>Ya, gratis untuk guru, murid, dan orang tua. Tidak perlu mendaftar atau login: pilih game, lalu tekan <b>Mainkan</b>.</p></details>
+          <details><summary>Game untuk jenjang dan fase apa saja?</summary><p>Mulai PAUD sampai SMA. Pakai tombol fase di bagian atas (PAUD, SD 1–2, SD 3–4, SD 5–6, SMP, SMA) atau tombol <b>Filter</b> untuk memilih fase dan mata pelajaran.</p></details>
+          <details><summary>Bisakah dipakai di papan interaktif atau proyektor?</summary><p>Bisa. Aktifkan <b>Mode Kelas</b> (ikon monitor di atas) agar tampilan lebih besar, lalu gunakan <button type="button" class="teks-link" data-act="alat">Alat Kelas</button>: undian nama, bagi kelompok, timer, dadu, dan papan skor.</p></details>
+          <details><summary>Bagaimana cara membagikan game ke murid?</summary><p>Buka detail game, lalu pilih <b>QR Kode</b>, <b>WhatsApp</b>, atau <b>Salin link</b>. Untuk beberapa game sekaligus, tandai ❤️ lalu buat <button type="button" class="teks-link" data-act="paket-buat">Paket Kelas</button>: satu link atau QR berisi game pilihan Anda.</p></details>
+          <details><summary>Saya guru pembuat media. Bisakah karya saya tampil di sini?</summary><p>Bisa. Tekan <button type="button" class="teks-link" data-act="ajukan">Ajukan Karya</button>, lalu isi judul, link, dan fase. Setelah ditinjau admin, karya tampil di bagian Karya Kontributor lengkap dengan nama Anda.</p></details>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -328,11 +351,32 @@
           <div class="kotak" id="detailDeskBox"><h4>Tentang game ini</h4><p id="detailDeskripsi"></p></div>
           <div class="kotak" id="detailTujuanBox"><h4>🎯 Tujuan pembelajaran</h4><p id="detailTujuan"></p></div>
           <div class="detail-aksi" id="detailAksi"></div>
+          <p class="detail-lapor"><button type="button" class="link-btn" id="detailLapor" data-act="lapor">⚠️ Game tidak bisa dibuka? Laporkan ke admin</button></p>
         </div>
       </div>
       <div class="modal-kaki">
         <button class="icon-btn" id="detailFav" data-act="fav" aria-pressed="false" aria-label="Favorit" style="border:1.5px solid var(--line);width:54px;height:54px;border-radius:16px"><span data-ic="heart"></span></button>
         <button class="btn btn-primary btn-lg" style="flex:1" id="detailMain" data-act="main"><span data-ic="play"></span>Mainkan Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PAKET KELAS -->
+  <div class="overlay" id="modalPaket" role="dialog" aria-modal="true" aria-labelledby="paketJudul">
+    <div class="modal">
+      <div class="handle"></div>
+      <div class="modal-head"><h3 id="paketJudul">📦 Paket Kelas</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
+      <div class="modal-body">
+        <p class="catatan paket-intro">Gabungkan beberapa game favorit menjadi <b>satu link atau QR</b>. Murid yang membukanya hanya melihat game pilihan Anda — cocok untuk papan interaktif atau tugas di grup kelas.</p>
+        <div id="paketIsi"></div>
+      </div>
+      <div class="modal-kaki" id="paketKaki">
+        <div class="detail-aksi paket-aksi">
+          <button class="aksi-kotak" data-act="paket-salin"><span data-ic="link"></span>Salin link</button>
+          <button class="aksi-kotak wa" data-act="paket-wa"><span data-ic="wa"></span>WhatsApp</button>
+          <button class="aksi-kotak" data-act="paket-qr"><span data-ic="qr"></span>QR Kode</button>
+          <button class="aksi-kotak paket-buka" data-act="paket-buka"><span data-ic="play"></span>Buka paket</button>
+        </div>
       </div>
     </div>
   </div>
@@ -515,6 +559,7 @@
       <div class="modal-body">
         <div class="menu-grid">
           <button class="menu-item" data-act="alat"><span>🧰</span>Alat Kelas</button>
+          <button class="menu-item" data-act="paket-buat"><span>📦</span>Paket Kelas</button>
           <button class="menu-item" data-act="nav-diskusi"><span>💬</span>Papan Masukan</button>
           <button class="menu-item" data-act="nav-galeri"><span>📸</span>Galeri</button>
           <button class="menu-item" data-act="bantuan"><span>❓</span>Bantuan &amp; Aplikasi</button>

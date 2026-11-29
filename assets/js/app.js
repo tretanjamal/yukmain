@@ -159,7 +159,16 @@ let SETTINGS = {
   unggulan_label: '', unggulan_judul: '', unggulan_deskripsi: '', unggulan_link: '', unggulan_tombol: '',
   peran_pengembang: '', hakcipta_gambar: '', hakcipta_sejak: '', hakcipta_teks: '', hakcipta_daftar: ''
 };
-const S = { kategori: 'Semua', fase: 'Semua', mapel: 'Semua', sort: 'populer', q: '', fav: false };
+const S = { kategori: 'Semua', fase: 'Semua', mapel: 'Semua', sort: 'populer', q: '', fav: false, paket: null };
+// Paket Kelas: ?paket=id1,id2,…&judul=… → hanya game pilihan guru yang tampil.
+const MAKS_PAKET = 20;
+S.paket = (() => {
+  try {
+    const p = new URLSearchParams(location.search), raw = p.get('paket'); if (!raw) return null;
+    const ids = raw.split(',').map(x => x.trim()).filter(Boolean).slice(0, MAKS_PAKET);
+    return ids.length ? { ids, judul: String(p.get('judul') || '').trim().slice(0, 60) } : null;
+  } catch (e) { return null; }
+})();
 const tampil = { kurator: CONFIG.PER_HALAMAN, kontributor: CONFIG.PER_HALAMAN };
 let FAV = new Set(baca(KUNCI.fav, [])), RECENT = baca(KUNCI.recent, []);
 const terlihat = () => GAMES.filter(g => !g.sembunyi);
@@ -296,6 +305,7 @@ function renderPengumuman() {
 /* ================= FILTER ================= */
 function lolos(g, abaikan) {
   if (g.sembunyi) return false;
+  if (S.paket && S.paket.ids.indexOf(g.id) === -1) return false;
   if (abaikan !== 'kategori' && S.kategori !== 'Semua' && g.kategori !== S.kategori) return false;
   if (abaikan !== 'fase' && S.fase !== 'Semua' && g.fase !== S.fase && g.fase !== 'Umum') return false;
   if (abaikan !== 'mapel' && S.mapel !== 'Semua' && g.mapel !== S.mapel) return false;
@@ -333,7 +343,9 @@ function updateIndikatorFilter() {
   if (S.fase !== 'Semua') pill.push(['fase', faseInfo(S.fase).i + ' ' + faseInfo(S.fase).j]);
   if (S.mapel !== 'Semua') pill.push(['mapel', '📘 ' + S.mapel]);
   if (S.fav) pill.push(['fav', '❤️ Favorit saja']);
+  if (S.paket) pill.unshift(['paket', '📦 ' + (S.paket.judul || 'Paket Kelas')]);
   $('filterAktif').innerHTML = pill.length ? pill.map(p => `<span class="tag-x">${esc(p[1])}<button class="icon-btn kecil" data-act="hapus-filter" data-v="${p[0]}" aria-label="Hapus filter ${esc(p[1])}">${ic('x')}</button></span>`).join('') +
+    (S.fav && FAV.size && !S.paket ? '<button class="link-btn paket-ajak" data-act="paket-buat">📦 Jadikan Paket Kelas</button>' : '') +
     '<button class="link-btn" data-act="reset-filter">Reset semua</button>' : '';
   $('btnFavorit').setAttribute('aria-pressed', S.fav);
   $('navFav').classList.toggle('aktif', S.fav);
@@ -341,6 +353,7 @@ function updateIndikatorFilter() {
 function setFilter(k, v) { S[k] = v; tampil.kurator = tampil.kontributor = CONFIG.PER_HALAMAN; SoundEffects.klik(); renderFilters(); renderGrid(); }
 function resetSemuaFilter() {
   Object.assign(S, { kategori: 'Semua', fase: 'Semua', mapel: 'Semua', q: '', fav: false });
+  if (S.paket) { S.paket = null; hapusParamPaket(); }
   $('kotakCari').value = $('kotakCariMini').value = '';
   renderFilters(); renderGrid(); tampilkanToast('Filter direset.');
 }
@@ -375,7 +388,7 @@ function urutkan(a, b) {
   if (S.sort === 'az') return a.judul.localeCompare(b.judul, 'id');
   return (b.clicks - a.clicks) || (b.waktu - a.waktu);
 }
-const hasilFilter = () => GAMES.filter(g => lolos(g)).sort(urutkan);
+const hasilFilter = () => GAMES.filter(g => lolos(g)).sort(S.paket ? (x, y) => S.paket.ids.indexOf(x.id) - S.paket.ids.indexOf(y.id) : urutkan);
 function kosongHTML(key) {
   const adaFilter = S.q || S.kategori !== 'Semua' || S.fase !== 'Semua' || S.mapel !== 'Semua' || S.fav;
   const m = CONFIG.MASKOT || {};
@@ -392,13 +405,15 @@ function renderGrid() {
   [['kurator', 'gridKurator', 'jmlKurator'], ['kontributor', 'gridKontributor', 'jmlKontributor']].forEach(x => {
     const key = x[0], gd = $(x[1]), f = semua.filter(g => g.sumber === key);
     $(x[2]).textContent = fmt(f.length) + ' karya';
+    gd.closest('.bagian').hidden = !!S.paket && !f.length && GAMES.length > 0;   // paket: sembunyikan bagian yang kosong
     if (!f.length) { gd.innerHTML = kosongHTML(key); return; }
     const sisa = f.length - tampil[key];
     gd.innerHTML = f.slice(0, tampil[key]).map(kartuHTML).join('') +
       (sisa > 0 ? `<div class="lagi"><button class="btn btn-ghost" data-act="lagi" data-v="${key}">Tampilkan ${Math.min(CONFIG.PER_HALAMAN, sisa)} lagi <span style="color:var(--ink-3);font-weight:600">· ${fmt(sisa)} tersisa</span></button></div>` : '');
   });
+  renderPaketBanner(); renderInfoFase();
   updateIndikatorFilter();
-  bukaDeepLink();
+  bukaDeepLink(); gulirPaketSekali();
 }
 
 /* ================= SOROTAN (carousel) ================= */
@@ -496,7 +511,7 @@ function bukaDetail(id) {
     `<button class="aksi-kotak" data-act="salin" data-id="${sid}">${ic('link')}Salin link</button>`,
     navigator.share ? `<button class="aksi-kotak" data-act="share" data-id="${sid}">${ic('share')}Bagikan</button>` : ''
   ].filter(Boolean).slice(0, 4).join('');
-  $('detailMain').dataset.id = g.id; $('detailFav').dataset.id = g.id; $('detailFav').setAttribute('aria-pressed', FAV.has(g.id));
+  $('detailMain').dataset.id = g.id; $('detailFav').dataset.id = g.id; $('detailLapor').dataset.id = g.id; $('detailFav').setAttribute('aria-pressed', FAV.has(g.id));
   SoundEffects.klik(); bukaModal('modalDetail');
   $('modalDetail').querySelector('.modal-scroll').scrollTop = 0;
 }
@@ -523,29 +538,125 @@ function bukaTutorialVideo(id) {
   $('wadahIframeVideo').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1&rel=0" title="Video tutorial ${esc(g.judul)}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>`;
   bukaModal('modalVideo');
 }
-function bukaQR(id) {
-  const g = cariGame(id); if (!g) return;
+function bukaQRLink(link, nama, teksLink) {
   const img = $('qrImg');
   img.onerror = () => tampilkanToast('QR kode butuh koneksi internet.');
-  img.src = CONFIG.QR_API + encodeURIComponent(linkGame(id));
-  $('qrNamaGame').textContent = g.judul; $('qrLink').textContent = linkGame(id).replace(/^https?:\/\//, '');
+  img.src = CONFIG.QR_API + encodeURIComponent(link);
+  $('qrNamaGame').textContent = nama; $('qrLink').textContent = teksLink || link.replace(/^https?:\/\//, '');
   bukaModal('modalQR');
 }
+function bukaQR(id) { const g = cariGame(id); if (g) bukaQRLink(linkGame(id), g.judul); }
 function bagikanWA(id) {
   const g = cariGame(id); if (!g) return;
   const f = faseInfo(g.fase);
   const teks = `🎮 *${g.judul}*\n${g.kategori} · ${f.j} · ${g.mapel}\nOleh ${g.creator}${g.sekolah ? ' (' + g.sekolah + ')' : ''}\n\nMainkan di sini:\n${linkGame(id)}`;
   window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener,noreferrer');
 }
-async function salinLink(id) {
-  const u = linkGame(id);
-  try { await navigator.clipboard.writeText(u); tampilkanToast('🔗 Link disalin. Tempel di grup WhatsApp atau Google Classroom.'); }
+async function salinTeks(u, pesan) {
+  try { await navigator.clipboard.writeText(u); tampilkanToast(pesan); }
   catch (e) { window.prompt('Salin link ini:', u); }
 }
+function salinLink(id) { salinTeks(linkGame(id), '🔗 Link disalin. Tempel di grup WhatsApp atau Google Classroom.'); }
 async function bagikanNative(id) {
   const g = cariGame(id); if (!g) return;
   try { await navigator.share({ title: g.judul, text: g.judul + ' — ' + CONFIG.NAMA, url: linkGame(id) }); } catch (e) {}
 }
+/* ================= LAPOR GAME RUSAK ================= */
+function laporGame(id) {
+  const g = cariGame(id); if (!g) return;
+  tutupSemuaModal();
+  $('chatJenis').value = 'Laporan';
+  $('chatPesan').value = `Game "${g.judul}" tidak bisa dibuka / link rusak.\nKeterangan (perangkat, pesan yang muncul, dll.): `;
+  setTimeout(() => {
+    $('formKirimChat').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const t = $('chatNama').value.trim() ? $('chatPesan') : $('chatNama');
+    setTimeout(() => {
+      try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+      if (t.id === 'chatPesan') t.setSelectionRange(t.value.length, t.value.length);
+    }, 450);
+  }, 150);
+  tampilkanToast('🛠️ Tambahkan keterangan singkat, lalu kirim. Terima kasih!');
+}
+
+/* ================= PAKET KELAS ================= */
+const linkPaket = (ids, judul) => location.origin + location.pathname + '?paket=' + ids.map(encodeURIComponent).join(',') + (judul ? '&judul=' + encodeURIComponent(judul) : '');
+const teksLinkPaket = n => location.host + '/?paket=…  (' + n + ' game)';
+function bukaPaket() {
+  const list = Array.from(FAV).map(cariGame).filter(g => g && !g.sembunyi), isi = $('paketIsi');
+  $('paketKaki').hidden = !list.length;
+  if (!list.length) {
+    isi.innerHTML = `<div class="kosong"><div class="em">❤️</div><p>Belum ada game favorit. Ketuk ikon ❤️ pada kartu game yang ingin dimasukkan, lalu buka Paket Kelas lagi.</p><button class="btn btn-primary btn-sm" data-act="paket-ke-koleksi">Pilih game</button></div>`;
+  } else {
+    isi.innerHTML = `<div class="field"><label for="paketNama">Nama paket <small>(opsional)</small></label><input type="text" id="paketNama" maxlength="60" placeholder="Contoh: IPAS Kelas 5 — Siklus Air" autocomplete="off"></div>
+      <div class="paket-hitung"><b id="paketJumlah">0</b> game dipilih <span class="catatan">· maksimal ${MAKS_PAKET}</span></div>
+      <ul class="paket-daftar">${list.map((g, i) => { const f = faseInfo(g.fase); return `<li><label class="paket-item"><input type="checkbox" value="${esc(g.id)}"${i < MAKS_PAKET ? ' checked' : ''}><img src="${esc(sampul(g))}" alt="" loading="lazy" ${imgErrG(g.id)}><span><b>${esc(g.judul)}</b><small>${f.i} ${esc(f.s)} · ${esc(g.mapel)}</small></span></label></li>`; }).join('')}</ul>`;
+    hitungPaket();
+  }
+  bukaModal('modalPaket');
+}
+const paketTerpilih = () => Array.from(document.querySelectorAll('#paketIsi input[type=checkbox]:checked')).map(c => c.value);
+function hitungPaket() { if ($('paketJumlah')) $('paketJumlah').textContent = paketTerpilih().length; }
+$('paketIsi').addEventListener('change', e => {
+  if (e.target.type !== 'checkbox') return;
+  if (e.target.checked && paketTerpilih().length > MAKS_PAKET) { e.target.checked = false; tampilkanToast('Maksimal ' + MAKS_PAKET + ' game per paket.'); }
+  hitungPaket();
+});
+function paketAksi(jenis) {
+  const ids = paketTerpilih(), judul = ($('paketNama') ? $('paketNama').value : '').trim().slice(0, 60);
+  if (!ids.length) { tampilkanToast('Pilih minimal satu game.'); return; }
+  const link = linkPaket(ids, judul), nama = judul || 'Paket Kelas';
+  SoundEffects.klik();
+  if (jenis === 'salin') salinTeks(link, '🔗 Link paket disalin. Tempel di grup WhatsApp atau Google Classroom.');
+  else if (jenis === 'wa') {
+    const daftar = ids.map(cariGame).filter(Boolean).map(g => '• ' + g.judul).join('\n');
+    window.open('https://wa.me/?text=' + encodeURIComponent(`📦 *${nama}*\n${ids.length} game pilihan untuk belajar:\n${daftar}\n\nBuka di sini:\n${link}`), '_blank', 'noopener,noreferrer');
+  } else if (jenis === 'qr') bukaQRLink(link, nama + ' · ' + ids.length + ' game', teksLinkPaket(ids.length));
+  else if (jenis === 'buka') {
+    tutupSemuaModal();
+    setTimeout(() => { try { history.replaceState(history.state, '', link); } catch (e) {} terapkanPaket(ids, judul); }, 200);
+  }
+}
+function terapkanPaket(ids, judul) {
+  S.paket = { ids: ids.slice(0, MAKS_PAKET), judul: judul || '' };
+  Object.assign(S, { kategori: 'Semua', fase: 'Semua', mapel: 'Semua', q: '', fav: false });
+  $('kotakCari').value = $('kotakCariMini').value = '';
+  tampil.kurator = tampil.kontributor = CONFIG.PER_HALAMAN;
+  paketDigulir = false; renderFilters(); renderGrid();
+}
+function hapusParamPaket() {
+  try { const u = new URL(location.href); u.searchParams.delete('paket'); u.searchParams.delete('judul'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+}
+function keluarPaket(beriTahu) {
+  if (!S.paket) return;
+  S.paket = null; hapusParamPaket();
+  tampil.kurator = tampil.kontributor = CONFIG.PER_HALAMAN;
+  renderFilters(); renderGrid();
+  if (beriTahu) tampilkanToast('Menampilkan semua game.');
+}
+let paketDigulir = false;
+function gulirPaketSekali() {
+  if (!S.paket || paketDigulir || !GAMES.length || document.documentElement.classList.contains('kunci-gulir')) return;
+  paketDigulir = true; setTimeout(gulirKeKoleksi, 350);
+}
+function renderPaketBanner() {
+  const pb = $('paketBanner');
+  if (!S.paket) { pb.hidden = true; return; }
+  const n = GAMES.filter(g => !g.sembunyi && S.paket.ids.indexOf(g.id) !== -1).length;
+  pb.hidden = false;
+  pb.innerHTML = `<span class="paket-ikon" aria-hidden="true">📦</span>
+    <div class="paket-teks"><small>Paket Kelas</small><b>${esc(S.paket.judul || 'Game pilihan guru')}</b>
+      <span>${!GAMES.length ? 'Memuat game…' : n ? n + ' game pilihan · tekan <b>Mainkan</b> untuk mulai' : 'Game dalam paket ini sudah tidak tersedia.'}</span></div>
+    <div class="paket-tombol"><button class="btn btn-ghost btn-sm" data-act="paket-qr-aktif">${ic('qr')}QR</button><button class="btn btn-ghost btn-sm" data-act="paket-keluar">Lihat semua game</button></div>`;
+}
+function renderInfoFase() {
+  const inf = $('infoFase'), f = S.fase !== 'Semua' && !S.paket ? faseInfo(S.fase) : null;
+  if (!f || !GAMES.length || terlihat().some(g => g.fase === S.fase)) { inf.hidden = true; return; }
+  inf.hidden = false;
+  inf.innerHTML = `<span class="info-fase-em" aria-hidden="true">${f.i}</span>
+    <div><b>Belum ada game khusus ${esc(f.k)} (${esc(f.j)}).</b><p>Yang tampil di bawah adalah game untuk semua jenjang. Punya karya untuk fase ini? Bagikan agar bisa dipakai guru lain.</p></div>
+    <button class="btn btn-primary btn-sm" data-act="ajukan">Ajukan Karya</button>`;
+}
+
 function gameAcak() {
   const p = hasilFilter();
   if (!p.length) { tampilkanToast('Tidak ada game yang cocok dengan filter.'); return; }
@@ -804,11 +915,21 @@ document.addEventListener('click', e => {
     case 'wa': bagikanWA(id); break;
     case 'salin': salinLink(id); break;
     case 'share': bagikanNative(id); break;
+    case 'lapor': laporGame(id); break;
+    case 'paket-buat': SoundEffects.klik(); bukaPaket(); break;
+    case 'paket-salin': paketAksi('salin'); break;
+    case 'paket-wa': paketAksi('wa'); break;
+    case 'paket-qr': paketAksi('qr'); break;
+    case 'paket-buka': paketAksi('buka'); break;
+    case 'paket-keluar': keluarPaket(true); break;
+    case 'paket-qr-aktif': if (S.paket) bukaQRLink(linkPaket(S.paket.ids, S.paket.judul), (S.paket.judul || 'Paket Kelas') + ' · ' + S.paket.ids.length + ' game', teksLinkPaket(S.paket.ids.length)); break;
+    case 'paket-ke-koleksi': tutupSemuaModal(); setTimeout(gulirKeKoleksi, 200); break;
     case 'kat': setFilter('kategori', v); break;
     case 'fase': setFilter('fase', v); if (el.classList.contains('jenjang') && v !== 'Semua') gulirKeKoleksi(); break;
     case 'mapel': setFilter('mapel', v); break;
     case 'hapus-filter':
       if (v === 'q') { S.q = ''; $('kotakCari').value = $('kotakCariMini').value = ''; renderFilters(); renderGrid(); }
+      else if (v === 'paket') keluarPaket(true);
       else setFilter(v, v === 'fav' ? false : 'Semua');
       break;
     case 'reset-filter': resetSemuaFilter(); break;
@@ -1033,6 +1154,7 @@ const Pemuat = (() => {
     try { sessionStorage.setItem('eduplay_sambut', '1'); } catch (e) {}
     SoundEffects.sukses(); ucapkan();
     el.classList.add('keluar'); html.classList.remove('kunci-gulir');
+    gulirPaketSekali();
     setTimeout(() => { el.remove(); }, 550);
   }
   return {
