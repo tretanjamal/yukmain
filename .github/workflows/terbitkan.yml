@@ -1,0 +1,51 @@
+# Menerbitkan Yuk Main ke GitHub Pages + membuat halaman per game (yukmain.id/judul-game/).
+# Berjalan otomatis: setiap ada upload ke repo, setiap hari pukul 03.00 WIB,
+# atau manual lewat tab Actions → "Terbitkan Yuk Main" → Run workflow.
+# Syarat: Settings → Pages → Build and deployment → Source = "GitHub Actions".
+name: Terbitkan Yuk Main
+
+on:
+  push:
+    branches: [main, master]
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  terbitkan:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.terbit.outputs.page_url }}
+    steps:
+      - name: Ambil file repo
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Buat halaman tiap game
+        run: node tools/buat-halaman-game.mjs "$RUNNER_TEMP/situs"
+
+      - name: Siapkan GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Unggah situs
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/situs
+
+      - name: Terbitkan
+        id: terbit
+        uses: actions/deploy-pages@v4
