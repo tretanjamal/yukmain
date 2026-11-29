@@ -574,7 +574,7 @@ function bukaQR(id) { const g = cariGame(id); if (g) bukaQRLink(linkGame(id), g.
 function bagikanWA(id) {
   const g = cariGame(id); if (!g) return;
   const f = faseInfo(g.fase);
-  const teks = `🎮 *${g.judul}*\n${g.kategori} · ${f.j} · ${g.mapel}\nOleh ${g.creator}${g.sekolah ? ' (' + g.sekolah + ')' : ''}\n\nMainkan di sini:\n${linkGame(id)}`;
+  const teks = `${linkGame(id)}\n\n🎮 *${g.judul}*\n${g.kategori} · ${f.j} · ${g.mapel}\nOleh ${g.creator}${g.sekolah ? ' (' + g.sekolah + ')' : ''}`;
   window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener,noreferrer');
 }
 async function salinTeks(u, pesan) {
@@ -684,11 +684,8 @@ function renderInfoFase() {
 
 function bagikanPortal() {
   const link = location.origin + dasarPath();
-  const teks = `🎮 *${CONFIG.NAMA}* — ${CONFIG.SLOGAN}
-Kumpulan game edukasi gratis untuk PAUD, SD, SMP, dan SMA. Tanpa login, bisa dimainkan di HP, laptop, dan papan interaktif.
-
-Yuk coba:
-${link}`;
+  // Link di baris pertama: WhatsApp lebih pasti menampilkan gambar pratinjau.
+  const teks = `${link}\n\n🎮 *${CONFIG.NAMA}* — ${CONFIG.SLOGAN}\nKumpulan game edukasi gratis untuk PAUD, SD, SMP, dan SMA. Tanpa login, bisa dimainkan di HP, laptop, dan papan interaktif.`;
   window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener,noreferrer');
 }
 function gameAcak() {

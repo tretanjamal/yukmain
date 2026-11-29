@@ -136,7 +136,7 @@ function halaman(g, slug, lain, slugOf) {
   const jenjang = g.fase === 'Umum' ? 'semua jenjang' : `${f.j} (${g.fase})`;
   const umum = `${k.n} "${g.judul}" untuk ${jenjang}${g.mapel && g.mapel !== 'Umum' ? ', mapel ' + g.mapel : ''}. Gratis, tanpa login, langsung main di HP, laptop, dan papan interaktif.`;
   const deskripsiMeta = ringkas(desk.length >= 60 ? desk : (desk ? desk + ' — ' : '') + umum, 158);
-  const gambar = amanUrl(g.thumbnail) || `${DOMAIN}/assets/img/og-image.png`;
+  const gambar = amanUrl(g.thumbnail) || `${DOMAIN}/assets/img/og-image.jpg?v=2`;
   const judulHal = `${g.judul} — ${k.n === 'Gim Edukasi' ? 'Game Edukasi' : k.n} ${g.fase === 'Umum' ? 'Semua Jenjang' : f.s}${g.mapel && g.mapel !== 'Umum' ? ' · ' + g.mapel : ''} | ${NAMA}`;
   const ld = {
     '@context': 'https://schema.org', '@type': 'LearningResource', name: g.judul, description: deskripsiMeta, url, image: gambar,
@@ -144,7 +144,7 @@ function halaman(g, slug, lain, slugOf) {
     about: g.mapel || 'Umum', author: { '@type': 'Person', name: g.creator || '-' }, provider: { '@type': 'Organization', name: NAMA, url: DOMAIN + '/' }
   };
   if (tuj) ld.teaches = ringkas(tuj, 300);
-  const wa = `🎮 *${g.judul}*\n${k.n} · ${g.fase === 'Umum' ? 'Semua jenjang' : f.j} · ${g.mapel}\n\nMainkan di sini:\n${url}`;
+  const wa = `${url}\n\n🎮 *${g.judul}*\n${k.n} · ${g.fase === 'Umum' ? 'Semua jenjang' : f.j} · ${g.mapel}`;
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
