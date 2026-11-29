@@ -156,6 +156,8 @@ h1,h2,h3,h4{line-height:1.2;letter-spacing:-.02em;font-weight:800}
 .jenjang-row{display:flex;gap:8px;flex-wrap:wrap}
 .jenjang{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 15px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-size:.87rem;transition:background-color .15s,border-color .15s,color .15s;white-space:nowrap}
 .jenjang:hover{border-color:var(--line-2)}
+.jenjang-teks{display:flex;flex-direction:column;align-items:flex-start;line-height:1.12}
+.jenjang-teks small{font-size:.66rem;font-weight:600;opacity:.68;letter-spacing:.01em}
 .jenjang[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .hero-stats{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;padding-top:4px}
 .hero-stats div{display:flex;flex-direction:column}

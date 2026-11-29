@@ -34,16 +34,32 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
 
+  <!-- Untuk Google: alamat utama resmi + data terstruktur (nama situs di hasil pencarian) -->
+  <link rel="canonical" href="https://yukmain.id/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Yuk Main",
+    "alternateName": ["YukMain", "yukmain.id"],
+    "url": "https://yukmain.id/",
+    "description": "Kumpulan gim edukasi, media pembelajaran interaktif (MPI), dan lab maya untuk PAUD sampai SMA (Fase Fondasi sampai Fase F Kurikulum Merdeka). Gratis, langsung dimainkan di HP, laptop, maupun papan interaktif.",
+    "inLanguage": "id-ID",
+    "publisher": { "@type": "Person", "name": "Jamaluddin (Tretan Jamal)" },
+    "audience": { "@type": "EducationalAudience", "educationalRole": ["teacher", "student"] }
+  }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=14">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
 
-  <script src="assets/js/config.js?v=14" defer></script>
-  <script src="assets/js/app.js?v=14" defer></script>
-  <script src="assets/js/fitur.js?v=14" defer></script>
-  <script src="assets/js/admin.js?v=14" defer></script>
+  <script src="assets/js/config.js?v=15" defer></script>
+  <script src="assets/js/app.js?v=15" defer></script>
+  <script src="assets/js/fitur.js?v=15" defer></script>
+  <script src="assets/js/admin.js?v=15" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -114,7 +130,7 @@
           <input type="search" id="kotakCari" placeholder="Cari judul, mapel, atau nama guru…" autocomplete="off" enterkeyhint="search">
           <kbd title="Tekan / untuk mencari">/</kbd>
         </label>
-        <div class="label-kecil" id="labelJenjang">Pilih jenjang</div>
+        <div class="label-kecil" id="labelJenjang">Pilih fase / jenjang</div>
         <div class="jenjang-row" id="wadahJenjang" role="group" aria-labelledby="labelJenjang"></div>
         <div class="hero-stats">
           <div><b id="statJumlahGame">–</b><small>Karya tersedia</small></div>

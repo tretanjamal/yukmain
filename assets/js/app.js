@@ -99,7 +99,19 @@ const ALIAS_MAPEL = {
 const normSumber = x => String(x || '').toLowerCase() === 'kontributor' ? 'kontributor' : 'kurator';
 const normKat = k => (KATEGORI.find(x => x.n.toLowerCase() === String(k || '').trim().toLowerCase()) || KATEGORI[0]).n;
 const katInfo = k => KATEGORI.find(x => x.n === normKat(k));
-const normFase = f => (FASE.find(x => x.k.toLowerCase() === String(f || '').trim().toLowerCase()) || FASE[FASE.length - 1]).k;
+// Kolom "fase" di spreadsheet boleh ditulis longgar: "Fase A", "A", "fase b", "Fondasi", "PAUD", "TK", "kelas 3", "SD 5-6", "SMP", "SMA 10", "Semua".
+const ALIAS_FASE = { fondasi: 'Fase Fondasi', paud: 'Fase Fondasi', tk: 'Fase Fondasi', ra: 'Fase Fondasi', kb: 'Fase Fondasi',
+  a: 'Fase A', b: 'Fase B', c: 'Fase C', d: 'Fase D', e: 'Fase E', f: 'Fase F', smp: 'Fase D', mts: 'Fase D', semua: 'Umum', 'semua jenjang': 'Umum' };
+function normFase(f) {
+  let s = String(f || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const pas = FASE.find(x => x.k.toLowerCase() === s); if (pas) return pas.k;
+  s = s.replace(/^fase\s*/, '');
+  if (ALIAS_FASE[s]) return ALIAS_FASE[s];
+  if (/^(smp|mts)/.test(s)) return 'Fase D';
+  const n = +((s.match(/(?:kelas|kls|sd|mi|sma|smk|ma)\s*(\d{1,2})/) || [])[1] || 0);
+  if (n >= 1 && n <= 12) return n <= 2 ? 'Fase A' : n <= 4 ? 'Fase B' : n <= 6 ? 'Fase C' : n <= 9 ? 'Fase D' : n === 10 ? 'Fase E' : 'Fase F';
+  return 'Umum';
+}
 const faseInfo = f => FASE.find(x => x.k === normFase(f));
 function normMapel(m) {
   const t = String(m || '').trim().replace(/\s+/g, ' ');
@@ -301,7 +313,7 @@ function renderFilters() {
 
   const faseList = FASE.filter(f => f.k !== 'Umum');
   $('wadahJenjang').innerHTML = `<button class="jenjang" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">🌈 Semua</button>` +
-    faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}">${f.i} ${esc(f.s)}</button>`).join('');
+    faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}">${f.i} <span class="jenjang-teks">${esc(f.s)}<small>${esc(f.k === 'Fase Fondasi' ? 'Fondasi' : f.k)}</small></span></button>`).join('');
   $('wadahFase').innerHTML = `<button class="chip" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">Semua</button>` +
     faseList.map(f => `<button class="chip" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}">${f.i} ${esc(f.j)} <small>${esc(f.k)}</small></button>`).join('');
 
