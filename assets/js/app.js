@@ -1228,8 +1228,8 @@ const Pemuat = (() => {
 /* ================= INISIALISASI ================= */
 (function siapkan() {
   document.querySelectorAll('.pilih-fase').forEach(s => { s.innerHTML = FASE.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.k) + ')' : ''}</option>`).join(''); });
-  ['namaPortal', 'namaFooter', 'namaFooter2'].forEach(i => { $(i).textContent = CONFIG.NAMA; });
-  $('sloganPortal').textContent = $('sloganFooter').textContent = CONFIG.SLOGAN;
+  ['namaPortal', 'namaFooter', 'namaFooter2'].forEach(i => { const el = $(i); if (el) el.textContent = CONFIG.NAMA; });
+  ['sloganPortal', 'sloganFooter'].forEach(i => { const el = $(i); if (el) el.textContent = CONFIG.SLOGAN; });
   if (CONFIG.LOGO_TULISAN) $('heroLockup').src = CONFIG.LOGO_TULISAN;
   $('tahun').textContent = new Date().getFullYear();
   if (CONFIG.LOGO) document.querySelectorAll('.logo img').forEach(img => { img.src = CONFIG.LOGO; });

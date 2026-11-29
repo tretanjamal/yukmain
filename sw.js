@@ -5,7 +5,7 @@
    Setiap kali mengubah CSS/JS: naikkan angka ?v= di index.html DAN
    VERSI di bawah, agar pengunjung langsung mendapat versi baru.
    ===================================================================== */
-const VERSI = 'portal-v21';
+const VERSI = 'portal-v22';
 const INTI = [
   './',
   './index.html',
