@@ -953,6 +953,7 @@ document.addEventListener('click', e => {
     case 'thumb-mode': setThumbMode(v); break;
     case 'tutup-pengumuman': try { localStorage.setItem(KUNCI.pengumuman, String(SETTINGS.pengumuman || '').trim()); } catch (err) {} $('pengumuman').hidden = true; break;
     case 'pasang': pasangAplikasi(); break;
+    case 'pasang-footer': SoundEffects.klik(); pasangDariFooter(); break;
     case 'nav-beranda': window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     case 'nav-cari': gulirKeKoleksi(); setTimeout(() => $('kotakCariMini').focus(), 400); break;
     case 'nav-fav': setFilter('fav', !S.fav); gulirKeKoleksi(); break;
@@ -1023,8 +1024,21 @@ function tampilkanToast(p) {
 /* ================= PWA: pasang aplikasi & mode offline ================= */
 let promptPasang = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; $('btnPasang').hidden = false; });
-addEventListener('appinstalled', () => { $('btnPasang').hidden = true; promptPasang = null; tampilkanToast('✅ Aplikasi terpasang di perangkat ini.'); });
+addEventListener('appinstalled', () => { $('btnPasang').hidden = $('btnPasangFooter').hidden = true; promptPasang = null; tampilkanToast('✅ Aplikasi terpasang di perangkat ini.'); });
 function pasangAplikasi() { if (!promptPasang) return; promptPasang.prompt(); promptPasang = null; $('btnPasang').hidden = true; }
+// Tombol "Pasang Aplikasi" di footer: pasang langsung bila browser mendukung; bila tidak, tampilkan cara pasang sesuai perangkat.
+const sudahTerpasang = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+if (sudahTerpasang()) $('btnPasangFooter').hidden = true;
+function pasangDariFooter() {
+  if (promptPasang) { pasangAplikasi(); return; }
+  if (typeof bukaBantuan !== 'function') return;
+  bukaBantuan();
+  const ua = navigator.userAgent;
+  const jenis = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/i.test(ua) ? 'android' : 'laptop';
+  document.querySelectorAll('#modalBantuan details[data-perangkat]').forEach(d => { d.open = d.dataset.perangkat === jenis; });
+  const d = document.querySelector('#modalBantuan details[data-perangkat="' + jenis + '"]');
+  if (d) setTimeout(() => d.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }

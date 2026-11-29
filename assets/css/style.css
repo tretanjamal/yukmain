@@ -967,3 +967,8 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 .faq-list details[open] summary::after{content:'\2013'}
 .faq-list details p{padding:0 0 14px;color:var(--ink-2);font-size:.92rem}
 @media (max-width:860px){.faq{grid-template-columns:1fr;gap:16px;padding:18px}}
+
+/* Penghalang salin (config.js → LINDUNGI) */
+.terlindungi body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.terlindungi input,.terlindungi textarea,.terlindungi select,.terlindungi [contenteditable="true"],.terlindungi .boleh-salin,.terlindungi .qr-link,.terlindungi #modalAdmin,.terlindungi #modalLogin{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.terlindungi img{-webkit-user-drag:none}

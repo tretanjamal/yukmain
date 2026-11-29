@@ -513,3 +513,31 @@ function perbaruiMenu() {
   $('menuTema').setAttribute('aria-pressed', root.getAttribute('data-tema') === 'dark');
   $('menuSuara').setAttribute('aria-pressed', SoundEffects.isAktif);
 }
+
+/* ================= PENGHALANG SALIN KONTEN =================
+   Penghalang ringan: mencegah salin teks, klik kanan, seret/simpan gambar, dan pintasan lihat kode (Ctrl+U, F12, dll.).
+   Kotak isian, panel admin, teks link QR, dan tombol "Salin link" tetap normal. Atur di config.js → LINDUNGI. */
+(() => {
+  if (CONFIG.LINDUNGI === false) return;
+  document.documentElement.classList.add('terlindungi');
+  const BEBAS = 'input, textarea, select, [contenteditable="true"], .boleh-salin, .qr-link, #modalAdmin, #modalLogin';
+  const bebas = el => !!(el && el.closest && el.closest(BEBAS));
+  let terakhir = 0;
+  const tolak = e => {
+    e.preventDefault(); e.stopPropagation();
+    const t = Date.now(); if (t - terakhir > 4000) { terakhir = t; tampilkanToast('🔒 Konten ' + CONFIG.NAMA + ' dilindungi hak cipta.'); }
+  };
+  addEventListener('contextmenu', e => { if (!bebas(e.target)) tolak(e); }, true);
+  addEventListener('dragstart', e => { if (!bebas(e.target)) e.preventDefault(); }, true);
+  addEventListener('selectstart', e => { if (!bebas(e.target)) e.preventDefault(); }, true);
+  ['copy', 'cut'].forEach(n => addEventListener(n, e => { if (!bebas(e.target) && !bebas(document.activeElement)) tolak(e); }, true));
+  addEventListener('keydown', e => {
+    const h = /^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3).toLowerCase() : String(e.key || '').toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    const lihatKode = h === 'f12' || String(e.key) === 'F12'
+      || (mod && (e.shiftKey || e.altKey) && 'ijck'.indexOf(h) !== -1 && h.length === 1)
+      || (mod && 'usp'.indexOf(h) !== -1 && h.length === 1);
+    const salin = mod && !e.shiftKey && !e.altKey && 'cxa'.indexOf(h) !== -1 && h.length === 1 && !bebas(document.activeElement);
+    if (lihatKode || salin) tolak(e);
+  }, true);
+})();

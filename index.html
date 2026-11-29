@@ -55,12 +55,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=16">
+  <link rel="stylesheet" href="assets/css/style.css?v=18">
 
-  <script src="assets/js/config.js?v=16" defer></script>
-  <script src="assets/js/app.js?v=16" defer></script>
-  <script src="assets/js/fitur.js?v=16" defer></script>
-  <script src="assets/js/admin.js?v=16" defer></script>
+  <script src="assets/js/config.js?v=18" defer></script>
+  <script src="assets/js/app.js?v=18" defer></script>
+  <script src="assets/js/fitur.js?v=18" defer></script>
+  <script src="assets/js/admin.js?v=18" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -300,6 +300,7 @@
       <div class="footer-tengah">
         <div class="sosmed footer-sosmed" id="footerSosmed"></div>
         <button class="btn btn-ghost btn-sm" data-act="pengembang"><span data-ic="users"></span>Pengembang</button>
+        <button class="btn btn-primary btn-sm" id="btnPasangFooter" data-act="pasang-footer" title="Pasang Yuk Main di layar utama HP atau laptop, tanpa Play Store"><span aria-hidden="true">📲</span>Pasang Aplikasi</button>
       </div>
       <div class="footer-angka" id="footerAngka" aria-label="Statistik portal">
         <div class="angka-kotak"><span class="angka-ikon" aria-hidden="true">👀</span><b id="footerPengunjung" data-angka="0">0</b><small>Pengunjung</small></div>
@@ -593,9 +594,9 @@
         </ol>
         <h4>Pasang sebagai aplikasi (tanpa Play Store)</h4>
         <button class="btn btn-primary btn-block" id="bantuanPasang" data-act="pasang" hidden>📲 Pasang sekarang</button>
-        <details open><summary>📱 HP / tablet Android</summary><p>Buka portal di <b>Chrome</b> → ketuk menu <b>⋮</b> → pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p></details>
-        <details><summary>🍎 iPhone / iPad</summary><p>Buka di <b>Safari</b> → ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas) → pilih <b>Tambah ke Layar Utama</b>.</p></details>
-        <details><summary>💻 Laptop / komputer</summary><p>Di <b>Chrome</b> atau <b>Edge</b>, klik ikon <b>Instal</b> di ujung kanan bilah alamat, atau menu ⋮ → <b>Instal halaman sebagai aplikasi</b>.</p></details>
+        <details data-perangkat="android" open><summary>📱 HP / tablet Android</summary><p>Buka portal di <b>Chrome</b> → ketuk menu <b>⋮</b> → pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p></details>
+        <details data-perangkat="ios"><summary>🍎 iPhone / iPad</summary><p>Buka di <b>Safari</b> → ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas) → pilih <b>Tambah ke Layar Utama</b>.</p></details>
+        <details data-perangkat="laptop"><summary>💻 Laptop / komputer</summary><p>Di <b>Chrome</b> atau <b>Edge</b>, klik ikon <b>Instal</b> di ujung kanan bilah alamat, atau menu ⋮ → <b>Instal halaman sebagai aplikasi</b>.</p></details>
         <details><summary>🖥️ Papan interaktif (IFP)</summary><p>Buka portal di browser papan (Chrome atau bawaan), lalu simpan sebagai <b>bookmark/pintasan</b>. Nyalakan <b>Mode Kelas</b> agar tulisan dan tombol lebih besar, dan pakai <b>Layar penuh</b> saat bermain.</p></details>
         <h4>Masih bingung?</h4>
         <button class="btn btn-ghost btn-block" id="bantuanWA" data-act="hubungi-admin">💬 Hubungi Admin</button>

@@ -38,6 +38,10 @@ const CONFIG = {
   // Layar memuat & sambutan: 'selalu' = tiap kali halaman dibuka/di-reload, 'sekali' = sekali per sesi browser
   PEMUAT: 'selalu',
 
+  // Penghalang salin konten: blok klik kanan, seleksi teks, simpan gambar, Ctrl+C/A/U/S/P, F12, Ctrl+Shift+I/J/C.
+  // Kotak isian, panel admin, dan tombol "Salin link" tetap berfungsi. false = matikan.
+  LINDUNGI: true,
+
   // Statistik pengunjung Cloudflare Web Analytics (gratis, tanpa cookie, aman untuk murid).
   // Tempel token dari dasbor Cloudflare (lihat README.md bagian "Statistik pengunjung"). Kosong = mati.
   CF_ANALYTICS_TOKEN: '2b8875d8b7994e2e83e2d30bfe578e29',
