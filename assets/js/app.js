@@ -395,7 +395,7 @@ function kartuHTML(g) {
     <button class="fav-btn" data-act="fav" data-id="${id}" aria-pressed="${fav}" aria-label="${fav ? 'Hapus dari' : 'Tambah ke'} favorit">${ic('heart')}</button>
     <div class="kartu-isi">
       <div class="tags"><span class="tag tag-fase" title="${esc(g.fase)}">${f.i} ${esc(f.s)}</span><span class="tag tag-mapel">${esc(g.mapel)}</span></div>
-      <h3><button class="kartu-judul" data-act="detail" data-id="${id}">${esc(g.judul)}</button></h3>
+      <h3><a class="kartu-judul" href="${esc(linkGame(g.id))}" data-act="detail" data-id="${id}">${esc(g.judul)}</a></h3>
       <p class="kartu-oleh"><b>${esc(g.creator)}</b>${g.sekolah ? ' · ' + esc(g.sekolah) : ''}</p>
       <div class="kartu-kaki">
         <div class="aksi">
@@ -955,7 +955,9 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
   switch (a) {
-    case 'detail': bukaDetail(id); break;
+    case 'detail':
+      if (el.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey)) break;   // Ctrl/Shift+klik: buka halaman game di tab baru
+      e.preventDefault(); bukaDetail(id); break;
     case 'main': mainkanGame(id); break;
     case 'fav': toggleFav(id); break;
     case 'video': bukaTutorialVideo(id); break;
