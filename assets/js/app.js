@@ -321,7 +321,7 @@ function renderUnggulan() {
 }
 function renderPengumuman() {
   const t = String(SETTINGS.pengumuman || '').trim();
-  if (!t || localStorage.getItem(KUNCI.pengumuman) === t) { $('pengumuman').hidden = true; return; }
+  if (!t) { $('pengumuman').hidden = true; return; }
   $('pengumumanTeks').textContent = t; $('pengumuman').hidden = false;
   $('pengumumanTeks').style.setProperty('--durasi', Math.max(12, Math.round(t.length * 0.28)) + 's');   // makin panjang, makin lama
 }
@@ -343,11 +343,11 @@ function lolos(g, abaikan) {
 function renderFilters() {
   const nKat = k => GAMES.filter(g => lolos(g, 'kategori') && (k === 'Semua' || g.kategori === k)).length;
   $('wadahKategori').innerHTML = [{ n: 'Semua', i: '✨' }].concat(KATEGORI).map(k =>
-    `<button data-act="kat" data-v="${esc(k.n)}" aria-pressed="${S.kategori === k.n}">${k.i} ${esc(k.n)} <span class="n">${nKat(k.n)}</span></button>`).join('');
+    `<button data-act="kat" data-v="${esc(k.n)}" aria-pressed="${S.kategori === k.n}"><span class="seg-ikon">${k.i}</span> <span class="seg-nama">${esc(k.n)}</span> <span class="n">${nKat(k.n)}</span></button>`).join('');
 
   const faseList = FASE.filter(f => f.k !== 'Umum');
   $('wadahJenjang').innerHTML = `<button class="jenjang" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">🌈 Semua</button>` +
-    faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}">${f.i} <span class="jenjang-teks">${esc(f.s)}<small>${esc(f.k === 'Fase Fondasi' ? 'Fondasi' : f.k)}</small></span></button>`).join('');
+    faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}"><span class="jenjang-ikon">${f.i}</span> <span class="jenjang-teks">${esc(f.s)}<small>${esc(f.k === 'Fase Fondasi' ? 'Fondasi' : f.k)}</small></span></button>`).join('');
   $('wadahFase').innerHTML = `<button class="chip" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">Semua</button>` +
     faseList.map(f => `<button class="chip" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}">${f.i} ${esc(f.j)} <small>${esc(f.k)}</small></button>`).join('');
 
@@ -998,7 +998,6 @@ document.addEventListener('click', e => {
     case 'batal-balas': batalBalasChat(); break;
     case 'hapus-recent': RECENT = []; simpan(KUNCI.recent, RECENT); renderRecent(); break;
     case 'thumb-mode': setThumbMode(v); break;
-    case 'tutup-pengumuman': try { localStorage.setItem(KUNCI.pengumuman, String(SETTINGS.pengumuman || '').trim()); } catch (err) {} $('pengumuman').hidden = true; break;
     case 'pasang': pasangAplikasi(); break;
     case 'pasang-footer': SoundEffects.klik(); pasangDariFooter(); break;
     case 'bagikan-portal': SoundEffects.klik(); bagikanPortal(); break;
