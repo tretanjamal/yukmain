@@ -40,7 +40,7 @@ const CONFIG = {
 
   // Statistik pengunjung Cloudflare Web Analytics (gratis, tanpa cookie, aman untuk murid).
   // Tempel token dari dasbor Cloudflare (lihat README.md bagian "Statistik pengunjung"). Kosong = mati.
-  CF_ANALYTICS_TOKEN: '',
+  CF_ANALYTICS_TOKEN: '2b8875d8b7994e2e83e2d30bfe578e29',
 
   // Ilustrasi sampul sambutan layar penuh (opsional). Buat gambarnya dengan prompt di ASET-DAN-PROMPT.md,
   // simpan di assets/img/, lalu isi path-nya. Kosong = latar gradasi ungu + huruf warna-warni.
