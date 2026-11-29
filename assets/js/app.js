@@ -895,6 +895,14 @@ function pasangAplikasi() { if (!promptPasang) return; promptPasang.prompt(); pr
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
+// Statistik Cloudflare Web Analytics: hanya di situs online (bukan file lokal/localhost).
+// spa:false → membuka/menutup jendela (tombol Kembali) tidak dihitung sebagai kunjungan baru.
+if (CONFIG.CF_ANALYTICS_TOKEN && location.protocol === 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  const cf = document.createElement('script');
+  cf.defer = true; cf.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  cf.setAttribute('data-cf-beacon', JSON.stringify({ token: CONFIG.CF_ANALYTICS_TOKEN, spa: false }));
+  document.head.appendChild(cf);
+}
 
 /* ================= LAYAR MEMUAT & SAMBUTAN ================= */
 // Nama portal berhuruf warna-warni (dipakai di layar sambutan & hero)
