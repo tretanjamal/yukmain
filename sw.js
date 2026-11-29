@@ -5,17 +5,17 @@
    Setiap kali mengubah CSS/JS: naikkan angka ?v= di index.html DAN
    VERSI di bawah, agar pengunjung langsung mendapat versi baru.
    ===================================================================== */
-const VERSI = 'portal-v18';
+const VERSI = 'portal-v19';
 const INTI = [
   './',
   './index.html',
   './404.html',
   './manifest.webmanifest',
-  './assets/css/style.css?v=18',
-  './assets/js/config.js?v=18',
-  './assets/js/app.js?v=18',
-  './assets/js/fitur.js?v=18',
-  './assets/js/admin.js?v=18',
+  './assets/css/style.css?v=19',
+  './assets/js/config.js?v=19',
+  './assets/js/app.js?v=19',
+  './assets/js/fitur.js?v=19',
+  './assets/js/admin.js?v=19',
   './assets/img/logo.webp',
   './assets/img/logo-tulisan.webp',
   './assets/img/icon-192.png'
@@ -43,7 +43,8 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(res => {
-        if (res.ok && /\/(index\.html)?$/.test(url.pathname)) {
+        const akar = new URL(self.registration.scope).pathname;
+        if (res.ok && (url.pathname === akar || url.pathname === akar + 'index.html')) {
           const salin = res.clone();
           caches.open(VERSI).then(c => c.put('./index.html', salin));
         }

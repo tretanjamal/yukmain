@@ -130,6 +130,29 @@ function normalGame(g) {
   });
 }
 
+/* ================= ALAMAT PENDEK GAME: yukmain.id/judul-game =================
+   Aturan ini juga dibaca oleh tools/buat-halaman-game.mjs (halaman per game untuk Google & WhatsApp).
+   Jangan ubah nama/bentuk fungsi slugDasar & buatPetaSlug tanpa memeriksa skrip itu. */
+const SLUG_CADANGAN = ['assets', 'backend', 'tools', 'index', '404', 'sitemap', 'robots', 'manifest', 'sw', 'api', 'admin', 'paket', 'game', 'g'];
+function slugDasar(t) {
+  let s = String(t || '');
+  if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  s = s.toLowerCase().replace(/&/g, ' dan ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+  return s || 'game';
+}
+function buatPetaSlug(list) {
+  const peta = {}, dipakai = {};
+  list.slice().sort((x, y) => (x.waktu - y.waktu) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)).forEach(g => {
+    let s = slugDasar(g.judul); if (SLUG_CADANGAN.indexOf(s) !== -1) s += '-game';
+    let u = s, n = 2; while (dipakai[u]) u = s + '-' + n++;
+    dipakai[u] = 1; peta[g.id] = u;
+  });
+  return peta;
+}
+let petaSlugSumber = null, petaSlugIsi = {};
+function petaSlug() { if (petaSlugSumber !== GAMES) { petaSlugSumber = GAMES; petaSlugIsi = buatPetaSlug(GAMES.filter(g => g.id && !g.sembunyi)); } return petaSlugIsi; }
+function idDariSlug(s) { const p = petaSlug(), k = String(s || '').toLowerCase(); return Object.keys(p).find(id => p[id] === k) || ''; }
+
 /* ================= SAMPUL OTOMATIS =================
    Game tanpa gambar (atau gambarnya gagal dimuat) mendapat sampul berwarna
    sesuai kategori, berisi emoji & judulnya. */
@@ -236,6 +259,7 @@ async function initData() {
     console.warn('Memakai data tersimpan di perangkat:', e);
     if (!GAMES.length) { tampilkanToast('Tidak bisa memuat data. Periksa koneksi internet lalu muat ulang.'); Pemuat.gagal(); }
   }
+  window.DATA_SIAP = true;
   pasangDataPengaturan(); renderSemua(); renderObrolan(); renderGaleri();
   Pemuat.selesai(terlihat().length);
 }
@@ -491,7 +515,8 @@ function toggleFav(id) {
 }
 
 /* ================= DETAIL GAME ================= */
-const linkGame = id => location.origin + location.pathname + '?game=' + encodeURIComponent(id);
+const dasarPath = () => location.pathname.replace(/[^/]*$/, '');
+const linkGame = id => { const s = petaSlug()[id]; return location.origin + dasarPath() + (s ? s + '/' : '?game=' + encodeURIComponent(id)); };
 function bukaDetail(id) {
   const g = cariGame(id); if (!g) return;
   const k = katInfo(g.kategori), f = faseInfo(g.fase), av = avatar(g.creator), sid = esc(g.id);
@@ -657,6 +682,15 @@ function renderInfoFase() {
     <button class="btn btn-primary btn-sm" data-act="ajukan">Ajukan Karya</button>`;
 }
 
+function bagikanPortal() {
+  const link = location.origin + dasarPath();
+  const teks = `🎮 *${CONFIG.NAMA}* — ${CONFIG.SLOGAN}
+Kumpulan game edukasi gratis untuk PAUD, SD, SMP, dan SMA. Tanpa login, bisa dimainkan di HP, laptop, dan papan interaktif.
+
+Yuk coba:
+${link}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener,noreferrer');
+}
 function gameAcak() {
   const p = hasilFilter();
   if (!p.length) { tampilkanToast('Tidak ada game yang cocok dengan filter.'); return; }
@@ -666,10 +700,24 @@ function gameAcak() {
 let deepDone = false;
 function bukaDeepLink() {
   if (deepDone) return;
-  const id = new URLSearchParams(location.search).get('game');
-  if (!id) { deepDone = true; return; }
-  const g = cariGame(id); if (!g || g.sembunyi) return;
-  deepDone = true; setTimeout(() => bukaDetail(id), 250);
+  const q = new URLSearchParams(location.search), raw = q.get('game');
+  if (!raw) { deepDone = true; return; }
+  const id = cariGame(raw) ? raw : idDariSlug(raw), g = id ? cariGame(id) : null;
+  if (!g || g.sembunyi) {
+    if (!window.DATA_SIAP) return;                       // tunggu data terbaru dari spreadsheet
+    deepDone = true;                                      // tidak ditemukan → tampilkan pencarian yang mirip
+    S.q = String(raw).replace(/[-_]+/g, ' ').toLowerCase().trim();
+    $('kotakCari').value = $('kotakCariMini').value = S.q;
+    renderFilters(); renderGrid(); tampilkanToast('Game tidak ditemukan. Ini hasil pencarian yang mirip.');
+    return;
+  }
+  deepDone = true;
+  const langsung = q.get('main') === '1';
+  if (langsung) { try { q.delete('main'); history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash); } catch (e) {} }
+  setTimeout(() => {
+    if (langsung && typeof Panggung !== 'undefined' && Panggung.bisa(amanUrl(g.url))) mainkanGame(id);
+    else bukaDetail(id);
+  }, 250);
 }
 
 /* ================= STATISTIK ================= */
@@ -954,6 +1002,7 @@ document.addEventListener('click', e => {
     case 'tutup-pengumuman': try { localStorage.setItem(KUNCI.pengumuman, String(SETTINGS.pengumuman || '').trim()); } catch (err) {} $('pengumuman').hidden = true; break;
     case 'pasang': pasangAplikasi(); break;
     case 'pasang-footer': SoundEffects.klik(); pasangDariFooter(); break;
+    case 'bagikan-portal': SoundEffects.klik(); bagikanPortal(); break;
     case 'nav-beranda': window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     case 'nav-cari': gulirKeKoleksi(); setTimeout(() => $('kotakCariMini').focus(), 400); break;
     case 'nav-fav': setFilter('fav', !S.fav); gulirKeKoleksi(); break;

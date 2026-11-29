@@ -972,3 +972,5 @@ html.mode-kelas .grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 .terlindungi body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .terlindungi input,.terlindungi textarea,.terlindungi select,.terlindungi [contenteditable="true"],.terlindungi .boleh-salin,.terlindungi .qr-link,.terlindungi #modalAdmin,.terlindungi #modalLogin{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .terlindungi img{-webkit-user-drag:none}
+.btn-bagikan-wa{background:var(--wa);color:#fff;border-color:transparent}
+.btn-bagikan-wa:hover{filter:brightness(.95)}

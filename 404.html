@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Halaman tidak ditemukan</title>
+  <script>
+    // Alamat pendek: yukmain.id/judul-game → buka portal dan tampilkan game tersebut.
+    (function () {
+      var gh = /\.github\.io$/i.test(location.hostname), seg = location.pathname.split('/').filter(Boolean);
+      var dasar = gh && seg.length ? '/' + seg[0] + '/' : '/';
+      if (gh) seg = seg.slice(1);
+      var s = ''; try { s = seg.length === 1 ? decodeURIComponent(seg[0]) : ''; } catch (e) {}
+      if (s && /^[a-z0-9][a-z0-9_-]{1,79}$/i.test(s)) location.replace(dasar + '?game=' + encodeURIComponent(s.toLowerCase()) + location.hash);
+    })();
+  </script>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#E9ECF5;color:#1B1A33;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;
