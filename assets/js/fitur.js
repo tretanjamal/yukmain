@@ -467,6 +467,19 @@ function bukaBantuan() {
   const PESAN = ['Ayo belajar sambil bermain! 🎮', 'Kamu hebat! ⭐', 'Coba tombol Acak, yuk! 🎲', 'Jangan lupa minum air ya 💧', 'Bingung? Tanya guru dulu 🙋', 'Satu game lagi? 😄', 'Belajar itu seru! 📚'];
   img.onerror = () => { tombol.hidden = true; };
   img.src = m.sapa; tombol.hidden = false;
+  // Kepala maskot sejajar ujung atas logo, kaki sejajar bawah teks slogan
+  function aturUkuran() {
+    if (tombol.hidden || !$('heroLogo')) return;
+    const logo = $('heroLogo').getBoundingClientRect(), kiri = tombol.previousElementSibling.getBoundingClientRect();
+    const r = document.createRange(); r.selectNodeContents($('heroSlogan')); const t = r.getBoundingClientRect();
+    const h = Math.round(t.bottom - logo.top);
+    if (h > 40) { img.style.height = h + 'px'; tombol.style.marginTop = Math.round(logo.top - kiri.top) + 'px'; }
+  }
+  img.addEventListener('load', aturUkuran);
+  addEventListener('resize', aturUkuran);
+  if (window.ResizeObserver) new ResizeObserver(() => aturUkuran()).observe(tombol.previousElementSibling);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(aturUkuran);
+  setTimeout(aturUkuran, 300);
   let i = -1;
   tombol.addEventListener('click', () => {
     i = (i + 1 + Math.floor(Math.random() * (PESAN.length - 1))) % PESAN.length;

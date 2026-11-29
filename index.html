@@ -38,12 +38,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2">
+  <link rel="stylesheet" href="assets/css/style.css?v=8">
 
-  <script src="assets/js/config.js?v=2" defer></script>
-  <script src="assets/js/app.js?v=2" defer></script>
-  <script src="assets/js/fitur.js?v=2" defer></script>
-  <script src="assets/js/admin.js?v=2" defer></script>
+  <script src="assets/js/config.js?v=8" defer></script>
+  <script src="assets/js/app.js?v=8" defer></script>
+  <script src="assets/js/fitur.js?v=8" defer></script>
+  <script src="assets/js/admin.js?v=8" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -73,10 +73,6 @@
 
   <a href="#koleksi" class="skip-link">Langsung ke koleksi game</a>
 
-  <!-- Pengumuman (diisi dari sheet Pengaturan, kunci: pengumuman) -->
-  <div class="pengumuman" id="pengumuman" role="note" hidden>
-    <div class="wrap"><span aria-hidden="true">📢</span><span class="isi" id="pengumumanTeks"></span><button class="icon-btn kecil" data-act="tutup-pengumuman" aria-label="Tutup pengumuman"><span data-ic="x"></span></button></div>
-  </div>
 
   <!-- ================= HEADER ================= -->
   <header class="header" id="header">
@@ -105,8 +101,14 @@
     <div class="wrap hero-grid">
       <div class="hero-kiri">
         <span class="pill"><span class="dot"></span><span>Gratis untuk guru &amp; siswa, PAUD sampai SMA</span></span>
-        <h1 class="hero-merek" id="judulHero"><img class="hero-logo" id="heroLogo" src="assets/img/logo.svg" alt="" width="84" height="84"><span class="huruf-warna" id="heroNama">Yuk Main</span></h1>
-        <p class="hero-slogan" id="heroSlogan">Belajar sambil bermain</p>
+        <div class="hero-merek-baris">
+          <div class="hero-merek-kiri">
+          <h1 class="hero-merek" id="judulHero"><img class="hero-logo" id="heroLogo" src="assets/img/logo.svg" alt="" width="84" height="84"><span class="huruf-warna" id="heroNama">Yuk Main</span></h1>
+            <p class="hero-slogan" id="heroSlogan">Belajar sambil bermain</p>
+          </div>
+          <!-- Maskot interaktif: tampil bila CONFIG.MASKOT.sapa diisi -->
+          <button class="maskot" id="maskot" hidden aria-label="Maskot, ketuk untuk pesan semangat"><img id="maskotImg" alt=""><span class="maskot-balon" id="maskotBalon">Psst… ketuk aku!</span></button>
+        </div>
         <label class="cari-besar">
           <span data-ic="search"></span>
           <span class="sr-only">Cari game</span>
@@ -125,8 +127,6 @@
         <div class="sorotan" id="wadahSorotan" aria-roledescription="carousel" aria-label="Game sorotan">
           <div class="sorotan-kosong skel" style="border-radius:0;border:0"></div>
         </div>
-        <!-- Maskot interaktif: tampil bila CONFIG.MASKOT.sapa diisi -->
-        <button class="maskot" id="maskot" hidden aria-label="Maskot, ketuk untuk pesan semangat"><img id="maskotImg" alt=""><span class="maskot-balon" id="maskotBalon">Psst… ketuk aku!</span></button>
       </div>
     </div>
   </section>
@@ -145,6 +145,13 @@
   <section class="wrap recent" id="wadahRecent" hidden>
     <div class="recent-head"><h2>⏱️ Terakhir kamu mainkan</h2><button class="link-btn" data-act="hapus-recent">Hapus riwayat</button></div>
     <div class="recent-row" id="listRecent"></div>
+  </section>
+
+  <!-- Pengumuman berjalan (diisi dari Panel Admin → Pengaturan) -->
+  <section class="wrap pengumuman" id="pengumuman" role="note" aria-label="Pengumuman" hidden>
+    <span class="pengumuman-label">📢<span class="txt-desk"> Pengumuman</span></span>
+    <div class="pengumuman-jalur"><span class="pengumuman-teks" id="pengumumanTeks"></span></div>
+    <button class="icon-btn kecil" data-act="tutup-pengumuman" aria-label="Tutup pengumuman"><span data-ic="x"></span></button>
   </section>
 
   <!-- ================= TOOLBAR ================= -->

@@ -278,6 +278,7 @@ function renderPengumuman() {
   const t = String(SETTINGS.pengumuman || '').trim();
   if (!t || localStorage.getItem(KUNCI.pengumuman) === t) { $('pengumuman').hidden = true; return; }
   $('pengumumanTeks').textContent = t; $('pengumuman').hidden = false;
+  $('pengumumanTeks').style.setProperty('--durasi', Math.max(12, Math.round(t.length * 0.28)) + 's');   // makin panjang, makin lama
 }
 
 /* ================= FILTER ================= */
