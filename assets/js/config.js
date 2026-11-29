@@ -15,8 +15,9 @@ const CONFIG = {
 
   // Maskot opsional (kosongkan bila belum punya). Lihat ASET-DAN-PROMPT.md
   MASKOT: {
-    sapa: '',                           // mis. 'assets/img/maskot-sapa.png' → tampil di kotak "Ajukan Karya"
-    cari: ''                            // mis. 'assets/img/maskot-cari.png' → tampil saat hasil pencarian kosong
+    sapa: 'assets/img/maskot-sapa.png',                           // mis. 'assets/img/maskot-sapa.png' → tampil di kotak "Ajukan Karya"
+    cari: 'assets/img/maskot-cari.png'                            // mis. 'assets/img/maskot-cari.png' → tampil saat hasil pencarian kosong
+	hore: 'assets/img/maskot-hore.png'                            // mis. 'assets/img/maskot-cari.png'
   },
 
   // Jumlah kartu yang tampil per bagian sebelum tombol "Tampilkan lagi"
@@ -39,8 +40,8 @@ const CONFIG = {
   // Ilustrasi sampul sambutan layar penuh (opsional). Buat gambarnya dengan prompt di ASET-DAN-PROMPT.md,
   // simpan di assets/img/, lalu isi path-nya. Kosong = latar gradasi ungu + huruf warna-warni.
   SAMBUTAN: {
-    lanskap: '',                        // mis. 'assets/img/sambutan-lanskap.webp' (1920×1080, untuk laptop/IFP)
-    potret: ''                          // mis. 'assets/img/sambutan-potret.webp'  (1080×1920, untuk HP)
+    lanskap: 'assets/img/sambutan-lanskap.webp',                        // mis. 'assets/img/sambutan-lanskap.webp' (1920×1080, untuk laptop/IFP)
+    potret: 'assets/img/sambutan-potret.webp'                          // mis. 'assets/img/sambutan-potret.webp'  (1080×1920, untuk HP)
   },
 
   // Suara sambutan berbahasa Indonesia saat pengunjung menekan "Ayo Mulai"
