@@ -94,6 +94,31 @@ jobs:
           rm -rf taneyan-sumber/.git "$RUNNER_TEMP/situs/taneyan"
           cp -r taneyan-sumber "$RUNNER_TEMP/situs/taneyan"
 
+      # Papan Data SD (repo tretanjamal/papan-data-sd), terbit di yukmain.id/papan-data-sd/.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil Papan Data SD
+        id: papan
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/papan-data-sd
+          path: papan-sumber
+          persist-credentials: false
+
+      - name: Pasang Papan Data SD di folder /papan-data-sd
+        if: steps.papan.outcome == 'success'
+        continue-on-error: true
+        env:
+          ALAMAT_SITUS: https://yukmain.id/papan-data-sd/
+        run: |
+          rm -rf "$RUNNER_TEMP/situs/papan-data-sd"
+          # Bila cuplikan data gagal disusun, pakai situs apa adanya (data dibaca langsung).
+          if node papan-sumber/alat/siapkan-terbit.mjs; then
+            cp -r papan-sumber/_terbit "$RUNNER_TEMP/situs/papan-data-sd"
+          else
+            cp -r papan-sumber/situs "$RUNNER_TEMP/situs/papan-data-sd"
+          fi
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 

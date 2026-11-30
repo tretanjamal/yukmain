@@ -38,6 +38,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;           // API, font, gambar luar → langsung ke internet
+  if (url.pathname.startsWith('/papan-data-sd/')) return;    // Papan Data SD selalu dari internet, jangan disimpan
 
   // Halaman: utamakan jaringan (selalu versi terbaru), pakai salinan bila offline.
   if (req.mode === 'navigate') {
