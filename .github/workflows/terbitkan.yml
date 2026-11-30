@@ -53,6 +53,24 @@ jobs:
           rm -rf cv-sumber/.git "$RUNNER_TEMP/situs/cv"
           cp -r cv-sumber "$RUNNER_TEMP/situs/cv"
 
+      # Portal tagihan Bimtek PID (repo tretanjamal/setor) ikut terbit di yukmain.id/setor/.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil Setor
+        id: setor
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/setor
+          path: setor-sumber
+          persist-credentials: false
+
+      - name: Pasang Setor di folder /setor
+        if: steps.setor.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rm -rf setor-sumber/.git "$RUNNER_TEMP/situs/setor"
+          cp -r setor-sumber "$RUNNER_TEMP/situs/setor"
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 
