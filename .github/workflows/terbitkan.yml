@@ -53,9 +53,10 @@ jobs:
           rm -rf cv-sumber/.git "$RUNNER_TEMP/situs/cv"
           cp -r cv-sumber "$RUNNER_TEMP/situs/cv"
 
-      # Portal tagihan Bimtek PID (repo tretanjamal/setor) ikut terbit di yukmain.id/setor/.
+      # Rak Karya, portal tagihan Bimtek PID (repo tretanjamal/setor), terbit di yukmain.id/karya/.
+      # Alamat lama yukmain.id/setor/ dialihkan ke sana.
       # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
-      - name: Ambil Setor
+      - name: Ambil Rak Karya
         id: setor
         continue-on-error: true
         uses: actions/checkout@v5
@@ -64,12 +65,16 @@ jobs:
           path: setor-sumber
           persist-credentials: false
 
-      - name: Pasang Setor di folder /setor
+      - name: Pasang Rak Karya di folder /karya
         if: steps.setor.outcome == 'success'
         continue-on-error: true
         run: |
-          rm -rf setor-sumber/.git "$RUNNER_TEMP/situs/setor"
-          cp -r setor-sumber "$RUNNER_TEMP/situs/setor"
+          rm -rf setor-sumber/.git "$RUNNER_TEMP/situs/karya" "$RUNNER_TEMP/situs/setor"
+          cp -r setor-sumber "$RUNNER_TEMP/situs/karya"
+          (cd setor-sumber && find . -name index.html -printf '%h\n') | while read -r d; do
+            mkdir -p "$RUNNER_TEMP/situs/setor/$d"
+            cp setor-sumber/alat/pengalih.html "$RUNNER_TEMP/situs/setor/$d/index.html"
+          done
 
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
