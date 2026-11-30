@@ -76,6 +76,24 @@ jobs:
             cp setor-sumber/alat/pengalih.html "$RUNNER_TEMP/situs/setor/$d/index.html"
           done
 
+      # Taneyan, portal karya guru Sampang (repo tretanjamal/taneyan), terbit di yukmain.id/taneyan/.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil Taneyan
+        id: taneyan
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/taneyan
+          path: taneyan-sumber
+          persist-credentials: false
+
+      - name: Pasang Taneyan di folder /taneyan
+        if: steps.taneyan.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rm -rf taneyan-sumber/.git "$RUNNER_TEMP/situs/taneyan"
+          cp -r taneyan-sumber "$RUNNER_TEMP/situs/taneyan"
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 
