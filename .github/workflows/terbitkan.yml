@@ -35,6 +35,24 @@ jobs:
       - name: Buat halaman tiap game
         run: node tools/buat-halaman-game.mjs "$RUNNER_TEMP/situs"
 
+      # CV interaktif (repo tretanjamal/cv) ikut terbit di yukmain.id/cv/.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil CV
+        id: cv
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/cv
+          path: cv-sumber
+          persist-credentials: false
+
+      - name: Pasang CV di folder /cv
+        if: steps.cv.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rm -rf cv-sumber/.git "$RUNNER_TEMP/situs/cv"
+          cp -r cv-sumber "$RUNNER_TEMP/situs/cv"
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 
