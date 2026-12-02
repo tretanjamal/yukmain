@@ -119,6 +119,24 @@ jobs:
             cp -r papan-sumber/situs "$RUNNER_TEMP/situs/papan-data-sd"
           fi
 
+      # Presentasi akhir MITRA (repo tretanjamal/presentasi-mitra), terbit di yukmain.id/presentasi-mitra/.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil Presentasi MITRA
+        id: mitra
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/presentasi-mitra
+          path: mitra-sumber
+          persist-credentials: false
+
+      - name: Pasang Presentasi MITRA di folder /presentasi-mitra
+        if: steps.mitra.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rm -rf mitra-sumber/.git "$RUNNER_TEMP/situs/presentasi-mitra"
+          cp -r mitra-sumber "$RUNNER_TEMP/situs/presentasi-mitra"
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 
