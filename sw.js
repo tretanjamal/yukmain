@@ -5,7 +5,7 @@
    Setiap kali mengubah CSS/JS: naikkan angka ?v= di index.html DAN
    VERSI di bawah, agar pengunjung langsung mendapat versi baru.
    ===================================================================== */
-const VERSI = 'portal-v23';
+const VERSI = 'portal-v24';
 const INTI = [
   './',
   './index.html',
@@ -40,6 +40,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;           // API, font, gambar luar → langsung ke internet
   if (url.pathname.startsWith('/papan-data-sd/')) return;    // Papan Data SD selalu dari internet, jangan disimpan
   if (url.pathname.startsWith('/presentasi-mitra/')) return; // Presentasi MITRA (klip video besar) selalu dari internet, jangan disimpan
+  if (url.pathname.startsWith('/cv/')) return;              // CV interaktif selalu dari internet, agar perubahan langsung tampil
 
   // Halaman: utamakan jaringan (selalu versi terbaru), pakai salinan bila offline.
   if (req.mode === 'navigate') {
