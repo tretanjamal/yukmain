@@ -94,6 +94,16 @@ jobs:
           rm -rf taneyan-sumber/.git "$RUNNER_TEMP/situs/taneyan"
           cp -r taneyan-sumber "$RUNNER_TEMP/situs/taneyan"
 
+      # Halaman bagikan per karya Taneyan (yukmain.id/taneyan/k/<ID>/): judul dan sampul untuk pratinjau WhatsApp.
+      # Bila gagal, Taneyan tetap terbit; tombol bagikan memakai alamat karya biasa.
+      - name: Buat halaman bagikan Taneyan
+        if: steps.taneyan.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || true
+          node "$RUNNER_TEMP/situs/taneyan/alat/halaman-bagikan.mjs" "$RUNNER_TEMP/situs/taneyan"
+
       # Papan Data SD (repo tretanjamal/papan-data-sd), terbit di yukmain.id/papan-data-sd/.
       # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
       - name: Ambil Papan Data SD
