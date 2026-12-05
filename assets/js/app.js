@@ -203,9 +203,9 @@ function renderFilters() {
 
   const faseList = FASE.filter(f => f.k !== 'Umum');
   $('wadahJenjang').innerHTML = `<button class="jenjang" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">🌈 Semua</button>` +
-    faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}"><span class="jenjang-ikon">${f.i}</span> <span class="jenjang-teks">${esc(f.s)}<small>${esc(f.k === 'Fase Fondasi' ? 'Fondasi' : f.k)}</small></span></button>`).join('');
+    faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}"><span class="jenjang-ikon">${f.i}</span> <span class="jenjang-teks">${esc(f.k)}</span></button>`).join('');
   $('wadahFase').innerHTML = `<button class="chip" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">Semua</button>` +
-    faseList.map(f => `<button class="chip" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}">${f.i} ${esc(f.j)} <small>${esc(f.k)}</small></button>`).join('');
+    faseList.map(f => `<button class="chip" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}">${f.i} ${esc(f.k)}</button>`).join('');
 
   const hitung = {};
   terlihat().forEach(g => { hitung[g.mapel] = (hitung[g.mapel] || 0) + 1; });
@@ -220,7 +220,7 @@ function updateIndikatorFilter() {
   const pill = [];
   if (S.q) pill.push(['q', '🔍 “' + S.q + '”']);
   if (S.kategori !== 'Semua') pill.push(['kategori', katInfo(S.kategori).i + ' ' + S.kategori]);
-  if (S.fase !== 'Semua') pill.push(['fase', faseInfo(S.fase).i + ' ' + faseInfo(S.fase).j]);
+  if (S.fase !== 'Semua') pill.push(['fase', faseInfo(S.fase).i + ' ' + labelFase(faseInfo(S.fase))]);
   if (S.mapel !== 'Semua') pill.push(['mapel', '📘 ' + S.mapel]);
   if (S.fav) pill.push(['fav', '❤️ Favorit saja']);
   if (S.paket) pill.unshift(['paket', '📦 ' + (S.paket.judul || 'Paket Kelas')]);
@@ -250,7 +250,7 @@ function kartuHTML(g) {
     </button>
     <button class="fav-btn" data-act="fav" data-id="${id}" aria-pressed="${fav}" aria-label="${fav ? 'Hapus dari' : 'Tambah ke'} favorit">${ic('heart')}</button>
     <div class="kartu-isi">
-      <div class="tags"><span class="tag tag-fase" title="${esc(g.fase)}">${f.i} ${esc(f.s)}</span><span class="tag tag-mapel">${esc(g.mapel)}</span></div>
+      <div class="tags"><span class="tag tag-fase" title="${esc(f.j)}">${f.i} ${esc(labelFase(f))}</span><span class="tag tag-mapel">${esc(g.mapel)}</span></div>
       <h3><a class="kartu-judul" href="${esc(linkGame(g.id))}" data-act="detail" data-id="${id}">${esc(g.judul)}</a></h3>
       <p class="kartu-oleh"><b>${esc(g.creator)}</b>${g.sekolah ? ' · ' + esc(g.sekolah) : ''}</p>
       <div class="kartu-kaki">
@@ -312,7 +312,7 @@ function renderSorotan() {
       <div class="slide-isi">
         <div class="slide-atas"><span class="slide-merek"><img src="${esc(CONFIG.LOGO || 'assets/img/logo.webp')}" alt="">${esc(CONFIG.NAMA)}</span><span class="slide-badge">${label}</span></div>
         <h2>${esc(g.judul)}</h2>
-        <div class="slide-meta">${katInfo(g.kategori).i} ${esc(g.kategori)} · ${f.i} ${esc(f.j)} · ${esc(g.mapel)}</div>
+        <div class="slide-meta">${katInfo(g.kategori).i} ${esc(g.kategori)} · ${f.i} ${esc(labelFase(f))} · ${esc(g.mapel)}</div>
         <div class="slide-aksi">
           <button class="btn btn-accent" data-act="main" data-id="${id}" ${tab}>${ic('play')}Mainkan</button>
           <button class="btn btn-ghost" data-act="detail" data-id="${id}" ${tab}>${ic('info')}Detail</button>
@@ -377,7 +377,7 @@ function bukaDetail(id) {
   const g = cariGame(id); if (!g) return;
   const k = katInfo(g.kategori), f = faseInfo(g.fase), av = avatar(g.creator), sid = esc(g.id);
   const img = $('detailImg'); img.onerror = function () { this.onerror = null; this.src = sampulCadangan(g.id); }; img.src = sampul(g); img.alt = g.judul;
-  $('detailTags').innerHTML = `<span class="tag">${k.i} ${esc(k.n)}</span><span class="tag tag-fase">${f.i} ${esc(f.j)}${g.fase !== 'Umum' ? ' · ' + esc(g.fase) : ''}</span><span class="tag">📘 ${esc(g.mapel)}</span>${g.topik ? `<span class="tag">🏷️ ${esc(g.topik)}</span>` : ''}<span class="tag">${ic('play')} ${fmt(g.clicks)}x dimainkan</span>`;
+  $('detailTags').innerHTML = `<span class="tag">${k.i} ${esc(k.n)}</span><span class="tag tag-fase" title="${esc(f.j)}">${f.i} ${esc(labelFase(f))}</span><span class="tag">📘 ${esc(g.mapel)}</span>${g.topik ? `<span class="tag">🏷️ ${esc(g.topik)}</span>` : ''}<span class="tag">${ic('play')} ${fmt(g.clicks)}x dimainkan</span>`;
   $('detailJudul').textContent = g.judul;
   $('detailAvatar').textContent = av.huruf; $('detailAvatar').style.background = av.warna;
   $('detailCreator').textContent = g.creator;
@@ -431,7 +431,7 @@ function bukaQR(id) { const g = cariGame(id); if (g) bukaQRLink(linkGame(id), g.
 function bagikanWA(id) {
   const g = cariGame(id); if (!g) return;
   const f = faseInfo(g.fase);
-  const teks = `${linkGame(id)}\n\n🎮 *${g.judul}*\n${g.kategori} · ${f.j} · ${g.mapel}\nOleh ${g.creator}${g.sekolah ? ' (' + g.sekolah + ')' : ''}`;
+  const teks = `${linkGame(id)}\n\n🎮 *${g.judul}*\n${g.kategori} · ${labelFase(f)} · ${g.mapel}\nOleh ${g.creator}${g.sekolah ? ' (' + g.sekolah + ')' : ''}`;
   window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener,noreferrer');
 }
 async function salinTeks(u, pesan) {
@@ -492,7 +492,7 @@ function bukaPaket() {
   } else {
     isi.innerHTML = `<div class="field"><label for="paketNama">Nama paket <small>(opsional)</small></label><input type="text" id="paketNama" maxlength="60" placeholder="Contoh: IPAS Kelas 5 — Siklus Air" autocomplete="off"></div>
       <div class="paket-hitung"><b id="paketJumlah">0</b> game dipilih <span class="catatan">· maksimal ${MAKS_PAKET}</span></div>
-      <ul class="paket-daftar">${list.map((g, i) => { const f = faseInfo(g.fase); return `<li><label class="paket-item"><input type="checkbox" value="${esc(g.id)}"${i < MAKS_PAKET ? ' checked' : ''}><img src="${esc(sampul(g))}" alt="" loading="lazy" ${imgErrG(g.id)}><span><b>${esc(g.judul)}</b><small>${f.i} ${esc(f.s)} · ${esc(g.mapel)}</small></span></label></li>`; }).join('')}</ul>`;
+      <ul class="paket-daftar">${list.map((g, i) => { const f = faseInfo(g.fase); return `<li><label class="paket-item"><input type="checkbox" value="${esc(g.id)}"${i < MAKS_PAKET ? ' checked' : ''}><img src="${esc(sampul(g))}" alt="" loading="lazy" ${imgErrG(g.id)}><span><b>${esc(g.judul)}</b><small>${f.i} ${esc(labelFase(f))} · ${esc(g.mapel)}</small></span></label></li>`; }).join('')}</ul>`;
     hitungPaket();
   }
   bukaModal('modalPaket');

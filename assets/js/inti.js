@@ -88,8 +88,8 @@ const FASE = [
   { k: 'Fase B', j: 'SD Kelas 3–4', s: 'SD 3–4', i: '🌿' },
   { k: 'Fase C', j: 'SD Kelas 5–6', s: 'SD 5–6', i: '🌳' },
   { k: 'Fase D', j: 'SMP Kelas 7–9', s: 'SMP', i: '🎒' },
-  { k: 'Fase E', j: 'SMA Kelas 10', s: 'SMA 10', i: '🎓' },
-  { k: 'Fase F', j: 'SMA Kelas 11–12', s: 'SMA 11–12', i: '🏅' },
+  { k: 'Fase E', j: 'SMA/SMK/MA Kelas 10', s: 'SMA 10', i: '🎓' },
+  { k: 'Fase F', j: 'SMA/SMK/MA Kelas 11–12', s: 'SMA 11–12', i: '🏅' },
   { k: 'Umum', j: 'Semua jenjang', s: 'Semua jenjang', i: '🌈' }
 ];
 // Mata pelajaran per fase untuk form Ajukan Karya. Nilai disimpan apa adanya; PAI/PJOK/IPAS memakai singkatan yang sudah dipakai data lama.
@@ -160,6 +160,8 @@ function normFase(f) {
   return 'Umum';
 }
 const faseInfo = f => FASE.find(x => x.k === normFase(f));
+// Label di beranda: nama fase saja (SMA/SMK/MA berbagi Fase E–F, jadi nama jenjang bisa menyesatkan).
+const labelFase = f => !f || f.k === 'Umum' ? 'Semua jenjang' : f.k;
 function normMapel(m) {
   const t = String(m || '').trim().replace(/\s+/g, ' ');
   if (!t) return 'Umum';

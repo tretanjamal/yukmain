@@ -137,14 +137,14 @@ function halaman(g, slug, lain, slugOf) {
   const umum = `${k.n} "${g.judul}" untuk ${jenjang}${g.mapel && g.mapel !== 'Umum' ? ', mapel ' + g.mapel : ''}. Gratis, tanpa login, langsung main di HP, laptop, dan papan interaktif.`;
   const deskripsiMeta = ringkas(desk.length >= 60 ? desk : (desk ? desk + ' — ' : '') + umum, 158);
   const gambar = amanUrl(g.thumbnail) || `${DOMAIN}/assets/img/og-image.jpg?v=2`;
-  const judulHal = `${g.judul} — ${k.n === 'Gim Edukasi' ? 'Game Edukasi' : k.n} ${g.fase === 'Umum' ? 'Semua Jenjang' : f.s}${g.mapel && g.mapel !== 'Umum' ? ' · ' + g.mapel : ''} | ${NAMA}`;
+  const judulHal = `${g.judul} — ${k.n === 'Gim Edukasi' ? 'Game Edukasi' : k.n} ${g.fase === 'Umum' ? 'Semua Jenjang' : g.fase}${g.mapel && g.mapel !== 'Umum' ? ' · ' + g.mapel : ''} | ${NAMA}`;
   const ld = {
     '@context': 'https://schema.org', '@type': 'LearningResource', name: g.judul, description: deskripsiMeta, url, image: gambar,
     inLanguage: 'id-ID', isAccessibleForFree: true, learningResourceType: k.n, educationalLevel: g.fase === 'Umum' ? 'PAUD–SMA' : `${f.j} (${g.fase})`,
     about: g.mapel || 'Umum', author: { '@type': 'Person', name: g.creator || '-' }, provider: { '@type': 'Organization', name: NAMA, url: DOMAIN + '/' }
   };
   if (tuj) ld.teaches = ringkas(tuj, 300);
-  const wa = `${url}\n\n🎮 *${g.judul}*\n${k.n} · ${g.fase === 'Umum' ? 'Semua jenjang' : f.j} · ${g.mapel}`;
+  const wa = `${url}\n\n🎮 *${g.judul}*\n${k.n} · ${g.fase === 'Umum' ? 'Semua jenjang' : g.fase} · ${g.mapel}`;
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -177,7 +177,7 @@ function halaman(g, slug, lain, slugOf) {
   <article class="kartu">
     ${media(g, 'media')}
     <div class="isi">
-      <div class="tags"><span>${k.i} ${esc(k.n)}</span><span>${f.i} ${esc(g.fase === 'Umum' ? 'Semua jenjang' : f.j + ' · ' + g.fase)}</span><span>📘 ${esc(g.mapel)}</span></div>
+      <div class="tags"><span>${k.i} ${esc(k.n)}</span><span>${f.i} ${esc(g.fase === 'Umum' ? 'Semua jenjang' : g.fase)}</span><span>📘 ${esc(g.mapel)}</span></div>
       <h1>${esc(g.judul)}</h1>
       <p class="oleh">Oleh <b>${esc(g.creator || '-')}</b>${rapikan(g.sekolah).replace(/^-$/, '') ? ' · ' + esc(g.sekolah) : ''}</p>
       ${desk ? `<div class="kotak"><h2>Tentang game ini</h2><p>${esc(String(g.deskripsi).trim())}</p></div>` : ''}
@@ -189,9 +189,9 @@ function halaman(g, slug, lain, slugOf) {
       <p class="catatan">Gratis, tanpa login. Bisa dimainkan di HP, laptop, dan papan interaktif. Hak cipta game milik kreatornya.</p>
     </div>
   </article>
-  ${lain.length ? `<section class="lain"><h2>Game lain ${g.fase === 'Umum' ? 'yang populer' : 'untuk ' + esc(f.j)}</h2><ul>${lain.map(x => {
+  ${lain.length ? `<section class="lain"><h2>Game lain ${g.fase === 'Umum' ? 'yang populer' : 'untuk ' + esc(g.fase)}</h2><ul>${lain.map(x => {
     const fx = faseInfo(x.fase);
-    return `<li><a href="/${slugOf[x.id]}/">${media(x, 'mini')}<b>${esc(x.judul)}</b><small>${fx.i} ${esc(x.fase === 'Umum' ? 'Semua jenjang' : fx.s)} · ${esc(x.mapel)}</small></a></li>`;
+    return `<li><a href="/${slugOf[x.id]}/">${media(x, 'mini')}<b>${esc(x.judul)}</b><small>${fx.i} ${esc(x.fase === 'Umum' ? 'Semua jenjang' : x.fase)} · ${esc(x.mapel)}</small></a></li>`;
   }).join('')}</ul></section>` : ''}
 </main>
 <footer class="kaki">© ${new Date().getFullYear()} <a href="/">${esc(NAMA)}</a> — game edukasi gratis untuk PAUD, SD, SMP, dan SMA</footer>
