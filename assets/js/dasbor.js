@@ -9,6 +9,7 @@
 /* ================= STATE ================= */
 let GAMES = [], KOMENTAR = [], GALERI = [], FOTO_TUNGGU = [], SETTINGS = {}, ONLINE = 0, DIMUAT = 0;
 let LAPORAN = [], HARIAN = [], CEKLINK = [], VERSI = 0;           // dari Code.gs versi 2 (tahap 2)
+let GOOGLE_AKTIF = false, KUOTA_EMAIL = -1;                          // dari Code.gs versi 3
 const PILIH = new Set();                                             // game yang dicentang untuk aksi massal
 const cariGame = id => GAMES.find(x => x.id === id);              // dipakai sampulCadangan() di inti.js
 const PORTAL = new URL('../', location.href).href;                  // alamat portal (satu tingkat di atas admin/)
@@ -46,6 +47,14 @@ const kunciNama = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase()
 const kosongIsi = s => !String(s || '').trim() || /^[-–—.]+$/.test(String(s).trim());
 function petaSlugAdmin() { return buatPetaSlug(tayang()); }
 function linkGame(id) { const s = petaSlugAdmin()[id]; return s ? PORTAL + s + '/' : PORTAL + '?game=' + encodeURIComponent(id); }
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailGame = g => RE_EMAIL.test(String(g.email || '').trim()) ? String(g.email).trim().toLowerCase() : RE_EMAIL.test(String(g.kontak || '').trim()) ? String(g.kontak).trim().toLowerCase() : '';
+const waGame = g => RE_EMAIL.test(String(g.kontak || '').trim()) ? '' : nomorWA(g.kontak);
+function kontakHTML(g) {
+  const e = emailGame(g), wa = waGame(g), lain = !e && !wa && !kosongIsi(g.kontak) ? g.kontak : '';
+  if (!e && !wa && !lain) return '';
+  return `<dt>Kontak</dt><dd class="d-kontak">${e ? `<span>✉️ ${esc(e)} <button type="button" class="d-link" data-act="kabari-email" data-id="${esc(g.id)}">kirim email</button></span>` : ''}${wa ? `<span>📱 ${esc(String(g.kontak).replace(/^WA\s*/i, ''))} <a href="https://wa.me/${wa}" target="_blank" rel="noopener">chat WA</a></span>` : ''}${lain ? esc(lain) : ''}</dd>`;
+}
 function nomorWA(n) { let s = String(n || '').replace(/\D/g, ''); if (s.indexOf('0') === 0) s = '62' + s.slice(1); else if (s.indexOf('8') === 0) s = '62' + s; return s.length >= 10 ? s : ''; }
 function unduh(nama, isi, jenis) {
   const a = document.createElement('a');
@@ -114,6 +123,7 @@ async function muatSemua(diam) {
   GAMES = adm.data.map(normalGame).filter(g => g.id);
   VERSI = Number(adm.versi) || 0;
   LAPORAN = adm.laporan || []; HARIAN = adm.harian || []; CEKLINK = adm.ceklink || [];
+  GOOGLE_AKTIF = !!adm.googleAktif; KUOTA_EMAIL = typeof adm.kuotaEmail === 'number' ? adm.kuotaEmail : -1;
   PILIH.forEach(id => { if (!cariGame(id)) PILIH.delete(id); });
   if (pub && pub.ok) { KOMENTAR = pub.komentar || []; GALERI = pub.galeri || []; SETTINGS = pub.settings || {}; ONLINE = pub.online || 0; }
   FOTO_TUNGGU = foto && foto.ok ? (foto.data || []) : [];
@@ -123,7 +133,33 @@ async function muatSemua(diam) {
 }
 
 /* ================= MASUK / KELUAR ================= */
-function tampilkanLogin() { $('layarMuat').hidden = true; $('aplikasi').hidden = true; $('layarLogin').hidden = false; setTimeout(() => $('inputSandi').focus(), 50); }
+function tampilkanLogin() {
+  $('layarMuat').hidden = true; $('aplikasi').hidden = true; $('layarLogin').hidden = false;
+  setTimeout(() => $('inputSandi').focus(), 50);
+  if (CONFIG.GOOGLE_CLIENT_ID) {
+    $('loginGoogleAdmin').hidden = false;
+    pasangTombolGoogle($('tombolGoogleAdmin'), masukGoogleAdmin).then(ok => { if (!ok) $('loginGoogleAdmin').hidden = true; });
+  }
+}
+// Permintaan tanpa token (untuk login); kirim() memakai token & keluar otomatis bila ditolak.
+async function postLangsung(p) {
+  try { const r = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) }); return await r.json(); }
+  catch (e) { return null; }
+}
+const SIMPAN_NAMA = 'yukmain_admin_nama';
+let NAMA_ADMIN = '';
+try { NAMA_ADMIN = sessionStorage.getItem(SIMPAN_NAMA) || localStorage.getItem(SIMPAN_NAMA) || ''; } catch (e) {}
+function simpanSesi(tok, nama) {
+  TOKEN = tok; NAMA_ADMIN = nama || '';
+  try { const st = $('ingatSaya').checked ? localStorage : sessionStorage; st.setItem(SIMPAN_SANDI, tok); st.setItem(SIMPAN_NAMA, NAMA_ADMIN); } catch (err) {}
+  $('inputSandi').value = '';
+  mulai();
+}
+async function masukGoogleAdmin(resp) {
+  const j = await postLangsung({ action: 'masuk_google', untuk: 'admin', credential: resp && resp.credential, ingat: $('ingatSaya').checked });
+  if (!j || !j.ok) { toast(j && j.error && j.error !== 'unauthorized' ? j.error : 'Login Google belum aktif di server (Code.gs versi 3).'); return; }
+  simpanSesi(j.sesi, j.nama);
+}
 async function mulai() {
   if (!TOKEN) { tampilkanLogin(); return; }
   $('layarMuat').hidden = false;
@@ -135,23 +171,22 @@ async function mulai() {
 }
 $('formLogin').addEventListener('submit', async e => {
   e.preventDefault();
-  const t = $('inputSandi').value, btn = $('btnLogin');
+  const user = $('inputUser').value.trim(), t = $('inputSandi').value, btn = $('btnLogin');
   btn.disabled = true; btn.textContent = 'Memeriksa…';
-  let j = null;
-  try {
-    const r = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'auth', token: t }) });
-    j = await r.json();
-  } catch (err) {}
+  let j = await postLangsung({ action: 'masuk', user: user, sandi: t, ingat: $('ingatSaya').checked });
+  if (j && !j.ok && (j.error === 'unauthorized' || j.error === 'aksi tidak dikenal')) {   // Code.gs lama: belum kenal nama pengguna
+    const k = await postLangsung({ action: 'auth', token: t });
+    j = k && k.ok ? { ok: true, sesi: t, nama: user } : { ok: false, error: k ? 'Kata sandi salah.' : '' };
+  }
   btn.disabled = false; btn.textContent = 'Masuk';
-  if (!j || !j.ok) { toast(j ? 'Kata sandi salah.' : 'Server tidak terjangkau. Periksa internet.'); $('inputSandi').select(); return; }
-  TOKEN = t; $('inputSandi').value = '';
-  try { (($('ingatSaya').checked) ? localStorage : sessionStorage).setItem(SIMPAN_SANDI, t); } catch (err) {}
-  mulai();
+  if (!j || !j.ok) { toast((j && j.error) || 'Server tidak terjangkau. Periksa internet.'); $('inputSandi').select(); return; }
+  simpanSesi(j.sesi, j.nama);
 });
 function keluar(kadaluarsa) {
   if (kadaluarsa && !TOKEN) return;            // beberapa permintaan bisa ditolak bersamaan
-  TOKEN = '';
-  try { sessionStorage.removeItem(SIMPAN_SANDI); localStorage.removeItem(SIMPAN_SANDI); } catch (e) {}
+  TOKEN = ''; NAMA_ADMIN = '';
+  try { [sessionStorage, localStorage].forEach(st => { st.removeItem(SIMPAN_SANDI); st.removeItem(SIMPAN_NAMA); }); } catch (e) {}
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
   GAMES = []; tutupLaci(); tampilkanLogin();
   if (kadaluarsa) toast('Sesi berakhir atau sandi sudah diganti. Silakan masuk lagi.');
 }
@@ -172,7 +207,7 @@ addEventListener('hashchange', pindah);
 function renderBagian(b) {
   if (!GAMES.length && !DIMUAT) return;
   ({ beranda: renderBeranda, game: renderTabelGame, ajuan: renderAjuan, laporan: renderLaporan, kreator: renderKreator, statistik: renderStatistik,
-    galeri: renderGaleriAdmin, pesan: renderPesan, tampilan: renderSorotAdmin, pengaturan: renderTautan })[b]();
+    galeri: renderGaleriAdmin, pesan: renderPesan, tampilan: () => { renderSorotAdmin(); renderBannerAdmin(); }, pengaturan: renderTautan })[b]();
 }
 function renderSemua() {
   MASALAH = hitungMasalah();
@@ -216,12 +251,11 @@ function renderBeranda() {
   const klik = T.reduce((s, g) => s + g.clicks, 0);
   const pesan7 = KOMENTAR.filter(k => Date.now() - Number(k.waktu) < 7 * HARI).length;
   const jam = new Date().getHours(), salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
-  const perKat = KATEGORI.map(k => ({ l: k.i + ' ' + k.n, n: T.filter(g => g.kategori === k.n).length, warna: 'var(--' + ({ 'k-gim': 'gim', 'k-mpi': 'mpi', 'k-lab': 'lab' })[k.c] + ')' }));
   const perFase = FASE.map(f => ({ l: f.i + ' ' + f.s, n: T.filter(g => g.fase === f.k).length, act: 'saring-fase', v: f.k }));
   const masalah = MASALAH.filter(m => m.list.length);
   const kosongFase = perFase.filter(f => f.n < 3).map(f => f.l.replace(/^\S+\s/, ''));
   $('b-beranda').innerHTML = `
-    <div class="d-sapa"><div><h2>${salam}, Admin 👋</h2><p>${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+    <div class="d-sapa"><div><h2>${salam}, ${esc(NAMA_ADMIN && NAMA_ADMIN !== 'admin' ? NAMA_ADMIN.split(' ')[0] : 'Admin')} 👋</h2><p>${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
       <span class="d-sapa-baris">${nA ? `<a class="d-sapa-ajak" href="#ajuan">⏳ <b>${nA} karya</b> menunggu persetujuan →</a>` : '<span class="d-sapa-ajak tenang">✅ Tidak ada ajuan yang menunggu</span>'}
       ${jumlahLaporan() ? `<a class="d-sapa-ajak" href="#laporan">⚠️ <b>${jumlahLaporan()}</b> laporan / link rusak →</a>` : ''}</span></div>
     <div class="d-angka-grid">
@@ -232,6 +266,8 @@ function renderBeranda() {
       ${kartuAngka('🟢', fmt(ONLINE), 'Sedang online', 'perkiraan saat ini')}
       ${kartuAngka('💬', fmt(KOMENTAR.length), 'Pesan', fmt(pesan7) + ' dalam 7 hari', '#pesan')}
     </div>
+    ${kartuTrenBeranda()}
+    <div class="d-dua">${kartuHariRamai()}${kartuKomposisi()}</div>
     <div class="d-dua">
       <div class="d-kartu">
         <h3>⚠️ Perlu perhatian</h3>
@@ -251,10 +287,6 @@ function renderBeranda() {
             <a href="${esc(PORTAL)}" target="_blank" rel="noopener">↗️<span>Lihat portal</span></a>
           </div>
         </div>
-        <div class="d-kartu">
-          <h3>📚 Game per kategori</h3>
-          ${batang(perKat)}
-        </div>
       </div>
     </div>
     <div class="d-dua">
@@ -268,7 +300,141 @@ function renderBeranda() {
         <div class="d-kartu"><h3>🆕 Baru masuk</h3>${daftarMini(GAMES.slice().sort((a, b) => b.waktu - a.waktu).slice(0, 5), g => relatif(g.waktu) + ' · ' + esc(g.creator) + (g.sembunyi ? ' · tersembunyi' : ''))}</div>
       </div>
     </div>`;
+  gambarGrafikBeranda();
 }
+
+/* ================= GRAFIK INTERAKTIF (beranda) =================
+   Satu ukuran per grafik (tanpa dua sumbu), arahkan kursor / tekan panah untuk melihat angka, tabel tersedia. */
+const TREN = { m: 'kunjungan', r: 30 };
+const METRIK = { kunjungan: ['👀 Kunjungan', 'kunjungan'], dimainkan: ['▶️ Dimainkan', 'kali dimainkan'], unik: ['🆕 Pengunjung baru', 'pengunjung baru'] };
+const WARNA_KAT = { 'k-gim': 'var(--g1)', 'k-mpi': 'var(--g2)', 'k-lab': 'var(--g3)' };
+function deretHarian(k, n, mundur) {
+  const peta = {}; HARIAN.forEach(h => { peta[h.tanggal] = h; });
+  const L = [];
+  for (let i = n - 1 + mundur; i >= mundur; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); L.push({ d: d, n: Number((peta[tglKunci(d)] || {})[k]) || 0 }); }
+  return L;
+}
+const jumlahDeret = L => L.reduce((s, x) => s + x.n, 0);
+function langkahRapi(maks) { const kasar = maks / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, kasar)))), r = kasar / p; return Math.max(1, (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p); }
+const fmtPendek = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'rb' : String(v);
+const tglPendek = d => d.getDate() + '/' + (d.getMonth() + 1);
+function tipEl() {
+  let t = $('grafikTip');
+  if (!t) { t = document.createElement('div'); t.id = 'grafikTip'; t.className = 'g-tip'; t.hidden = true; document.body.appendChild(t); }
+  return t;
+}
+function tampilTip(x, y, label, nilai) {
+  const t = tipEl(), b = document.createElement('b'), s = document.createElement('span');
+  b.textContent = nilai; s.textContent = label; t.textContent = ''; t.appendChild(b); t.appendChild(s); t.hidden = false;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.min(innerWidth - w - 8, Math.max(8, x - w / 2)) + 'px';
+  t.style.top = (y - h - 12 < 8 ? y + 16 : y - h - 12) + 'px';
+}
+function sembunyiTip() { const t = $('grafikTip'); if (t) t.hidden = true; }
+// Tooltip umum untuk elemen ber-data-tip (batang, segmen)
+['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+  const el = e.target.closest && e.target.closest('[data-tip]'); if (!el) return;
+  const r = el.getBoundingClientRect(); tampilTip(r.left + r.width / 2, r.top, el.getAttribute('data-tip'), el.getAttribute('data-nilai'));
+}));
+['pointerout', 'focusout'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('[data-tip]')) sembunyiTip(); }));
+addEventListener('scroll', sembunyiTip, { passive: true });
+
+function kartuTrenBeranda() {
+  if (!HARIAN.length) return `<div class="d-kartu"><h3>📈 Tren harian</h3><p class="catatan">${VERSI >= 2 ? 'Data harian mulai dicatat sejak Code.gs versi baru dipasang. Grafik muncul setelah ada kunjungan.' : 'Aktif setelah Code.gs versi baru dipasang & di-deploy.'}</p></div>`;
+  const L = deretHarian(TREN.m, TREN.r, 0), total = jumlahDeret(L), m = METRIK[TREN.m];
+  const lalu = TREN.r <= 45 ? jumlahDeret(deretHarian(TREN.m, TREN.r, TREN.r)) : 0;
+  const ubah = lalu ? Math.round((total - lalu) / lalu * 100) : null;
+  return `<div class="d-kartu d-tren">
+    <div class="d-tren-kepala">
+      <div><h3>📈 Tren ${esc(m[0].replace(/^\S+\s/, '').toLowerCase())}</h3>
+        <p class="d-tren-angka"><b>${fmt(total)}</b><span>${esc(m[1])} · ${TREN.r} hari terakhir</span>${ubah !== null ? `<em class="${ubah >= 0 ? 'naik' : 'turun'}">${ubah >= 0 ? '▲' : '▼'} ${Math.abs(ubah)}%<small> dibanding ${TREN.r} hari sebelumnya</small></em>` : ''}</p></div>
+      <div class="d-tren-pilih">
+        <div class="d-segmen" role="group" aria-label="Data yang ditampilkan">${Object.keys(METRIK).map(k => `<button type="button" data-act="tren-m" data-v="${k}" aria-pressed="${k === TREN.m}">${METRIK[k][0]}</button>`).join('')}</div>
+        <div class="d-segmen" role="group" aria-label="Rentang waktu">${[7, 30, 90].map(r => `<button type="button" data-act="tren-r" data-v="${r}" aria-pressed="${r === TREN.r}">${r} hari</button>`).join('')}</div>
+      </div>
+    </div>
+    <div class="g-wadah" id="grafikTren" tabindex="0" role="img" aria-label="Grafik ${esc(m[1])} per hari, ${TREN.r} hari terakhir, total ${fmt(total)}. Tekan panah kiri/kanan untuk membaca tiap hari."></div>
+    <details class="g-tabel"><summary>Lihat sebagai tabel</summary><div class="d-tabel-wadah"><table class="d-tabel"><thead><tr><th>Tanggal</th><th class="kanan">${esc(m[0])}</th></tr></thead>
+      <tbody>${L.slice().reverse().map(x => `<tr><td>${esc(x.d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }))}</td><td class="kanan">${fmt(x.n)}</td></tr>`).join('')}</tbody></table></div></details>
+  </div>`;
+}
+function gambarTren() {
+  const el = $('grafikTren'); if (!el) return;
+  const L = deretHarian(TREN.m, TREN.r, 0), satuan = METRIK[TREN.m][1];
+  const W = Math.max(280, Math.round(el.clientWidth)), H = W < 520 ? 200 : 250, pl = 40, pr = 14, pt = 22, pb = 28;
+  const maks = Math.max(1, ...L.map(p => p.n)), st = langkahRapi(maks), atas = Math.ceil(maks / st) * st;
+  const lebar = (W - pl - pr) / Math.max(1, L.length - 1);
+  const x = i => pl + i * lebar, y = v => pt + (H - pt - pb) * (1 - v / atas);
+  const garis = L.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.n).toFixed(1)).join('');
+  const isi = garis + 'L' + x(L.length - 1).toFixed(1) + ',' + y(0) + 'L' + x(0) + ',' + y(0) + 'Z';
+  const grid = []; for (let v = 0; v <= atas; v += st) grid.push(`<line class="g-grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="g-sumbu" x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${fmtPendek(v)}</text>`);
+  const tiap = TREN.r === 7 ? 1 : TREN.r === 30 ? (W < 520 ? 7 : 5) : (W < 520 ? 30 : 15);
+  const lbX = L.map((p, i) => (L.length - 1 - i) % tiap === 0 ? `<text class="g-sumbu" x="${x(i)}" y="${H - 8}" text-anchor="${i === L.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}">${tglPendek(p.d)}</text>` : '').join('');
+  const iMaks = L.map(p => p.n).lastIndexOf(maks);
+  const labelMaks = L[iMaks].n ? `<text class="g-nilai" x="${Math.min(W - pr, Math.max(pl + 12, x(iMaks)))}" y="${y(maks) - 9}" text-anchor="middle">${fmt(maks)}</text>` : '';
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    <defs><linearGradient id="gIsiTren" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--g1);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--g1);stop-opacity:0"/></linearGradient></defs>
+    ${grid.join('')}${lbX}
+    <path class="g-isi" d="${isi}" fill="url(#gIsiTren)"/><path class="g-garis" d="${garis}"/>${labelMaks}
+    <line class="g-silang" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><circle class="g-titik" r="5" visibility="hidden"/>
+    <rect class="g-sentuh" x="${pl - lebar / 2}" y="0" width="${W - pl - pr + lebar}" height="${H}"/></svg>`;
+  const svg = el.querySelector('svg'), sil = svg.querySelector('.g-silang'), tt = svg.querySelector('.g-titik');
+  const pilih = i => {
+    i = Math.max(0, Math.min(L.length - 1, i)); el._i = i;
+    const px = x(i), py = y(L[i].n);
+    sil.setAttribute('x1', px); sil.setAttribute('x2', px); sil.setAttribute('visibility', 'visible');
+    tt.setAttribute('cx', px); tt.setAttribute('cy', py); tt.setAttribute('visibility', 'visible');
+    const r = svg.getBoundingClientRect();
+    tampilTip(r.left + px * r.width / W, r.top + py * r.height / H, L[i].d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }), fmt(L[i].n) + ' ' + satuan);
+  };
+  const lepas = () => { sil.setAttribute('visibility', 'hidden'); tt.setAttribute('visibility', 'hidden'); sembunyiTip(); };
+  svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); pilih(Math.round(((e.clientX - r.left) * W / r.width - pl) / lebar)); });
+  svg.addEventListener('pointerleave', lepas);
+  el.onfocus = () => pilih(el._i === undefined ? L.length - 1 : el._i);
+  el.onblur = lepas;
+  el.onkeydown = e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); pilih((el._i === undefined ? L.length - 1 : el._i) + (e.key === 'ArrowRight' ? 1 : -1));
+  };
+}
+// Rata-rata per hari dalam seminggu (8 minggu terakhir): kapan portal paling banyak dipakai.
+function kartuHariRamai() {
+  if (!HARIAN.length) return '';
+  return `<div class="d-kartu"><h3>📅 Hari paling ramai <small>rata-rata ${esc(METRIK[TREN.m][1])} per hari, 8 minggu terakhir</small></h3><div class="g-wadah" id="grafikHari"></div></div>`;
+}
+function gambarHari() {
+  const el = $('grafikHari'); if (!el) return;
+  const NAMA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], urut = [1, 2, 3, 4, 5, 6, 0];
+  const jum = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0];
+  deretHarian(TREN.m, 56, 0).forEach(p => { jum[p.d.getDay()] += p.n; n[p.d.getDay()]++; });
+  const rata = urut.map(h => ({ h: h, v: n[h] ? Math.round(jum[h] / n[h] * 10) / 10 : 0 }));
+  const W = Math.max(280, Math.round(el.clientWidth)), H = 190, pl = 6, pr = 6, pt = 24, pb = 26;
+  const maks = Math.max(1, ...rata.map(r => r.v)), kol = (W - pl - pr) / 7, bw = Math.min(46, kol * 0.58), dasar = H - pb;
+  const iMaks = rata.findIndex(r => r.v === maks);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="false" role="img" aria-label="Rata-rata ${esc(METRIK[TREN.m][1])} per hari dalam seminggu">
+    <line class="g-grid" x1="${pl}" x2="${W - pr}" y1="${dasar}" y2="${dasar}"/>
+    ${rata.map((r, i) => {
+      const cx = pl + kol * i + kol / 2, h = r.v ? Math.max(3, (dasar - pt) * r.v / maks) : 0, x0 = cx - bw / 2, y0 = dasar - h, rr = Math.min(4, h, bw / 2);
+      const d = h ? `M${x0},${dasar}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + bw - rr}Q${x0 + bw},${y0} ${x0 + bw},${y0 + rr}V${dasar}Z` : '';
+      return `<g class="g-kolom" tabindex="0" data-tip="Rata-rata hari ${NAMA[r.h]}" data-nilai="${String(r.v).replace('.', ',')} ${esc(METRIK[TREN.m][1])}">
+        <rect class="g-sentuh" x="${pl + kol * i}" y="${pt - 10}" width="${kol}" height="${dasar - pt + 10}"/>${d ? `<path class="g-batang" d="${d}"/>` : ''}
+        ${i === iMaks && r.v ? `<text class="g-nilai" x="${cx}" y="${y0 - 7}" text-anchor="middle">${String(r.v).replace('.', ',')}</text>` : ''}
+        <text class="g-sumbu" x="${cx}" y="${H - 8}" text-anchor="middle">${NAMA[r.h].slice(0, W < 420 ? 3 : 6)}</text></g>`;
+    }).join('')}</svg>`;
+}
+// Komposisi game tayang per kategori: satu batang 100% + legenda berangka.
+function kartuKomposisi() {
+  const T = tayang(), tot = Math.max(1, T.length);
+  const D = KATEGORI.map(k => ({ l: k.n, i: k.i, n: T.filter(g => g.kategori === k.n).length, w: WARNA_KAT[k.c] || 'var(--g1)' }));
+  const pct = n => Math.round(n / tot * 100);
+  return `<div class="d-kartu"><h3>📚 Komposisi koleksi <small>${fmt(T.length)} game tayang</small></h3>
+    <div class="g-komposisi" role="img" aria-label="${esc(D.map(d => d.l + ' ' + d.n + ' game').join(', '))}">${D.filter(d => d.n).map(d => `<span class="g-seg" tabindex="0" style="flex:${d.n};background:${d.w}" data-tip="${esc(d.i + ' ' + d.l)}" data-nilai="${fmt(d.n)} game · ${pct(d.n)}%"></span>`).join('')}</div>
+    <ul class="g-legenda">${D.map(d => `<li><i style="background:${d.w}"></i><span>${d.i} ${esc(d.l)}</span><b>${fmt(d.n)}</b><small>${pct(d.n)}%</small></li>`).join('')}</ul>
+  </div>`;
+}
+function gambarGrafikBeranda() { gambarTren(); gambarHari(); }
+let jedaUkur = 0;
+addEventListener('resize', () => { clearTimeout(jedaUkur); jedaUkur = setTimeout(() => { if (bagianAktif() === 'beranda') gambarGrafikBeranda(); }, 150); });
 
 /* ================= TABEL GAME ================= */
 function isiPilihanFilter() {
@@ -336,7 +502,7 @@ function renderTabelGame() {
 function renderAjuan() {
   const A = GAMES.filter(isAjuan).sort((a, b) => b.waktu - a.waktu), D = GAMES.filter(isDraft).sort((a, b) => b.waktu - a.waktu);
   const kartu = g => {
-    const id = esc(g.id), url = amanUrl(g.url), wa = nomorWA(g.kontak);
+    const id = esc(g.id), url = amanUrl(g.url);
     return `<article class="d-ajuan">
       ${thumbHTML(g, 'd-ajuan-gambar')}
       <div class="d-ajuan-isi">
@@ -344,7 +510,7 @@ function renderAjuan() {
         <p class="d-ajuan-meta">${katInfo(g.kategori).i} ${esc(g.kategori)} · ${esc(faseInfo(g.fase).j)} · ${esc(g.mapel)} · dikirim ${esc(relatif(g.waktu))}</p>
         <dl>
           <dt>Pembuat</dt><dd>${esc(g.creator)} · ${esc(g.sekolah || '-')}</dd>
-          ${g.kontak ? `<dt>Kontak</dt><dd>${esc(g.kontak)}${wa ? ` · <a href="https://wa.me/${wa}" target="_blank" rel="noopener">chat WA</a>` : ''}</dd>` : ''}
+          ${kontakHTML(g)}
           <dt>Link</dt><dd>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.length > 70 ? url.slice(0, 70) + '…' : url)}</a>` : '<span class="merah">tidak valid</span>'}</dd>
           ${g.tujuan ? `<dt>Tujuan</dt><dd>${esc(g.tujuan)}</dd>` : ''}
           ${g.deskripsi ? `<dt>Deskripsi</dt><dd>${esc(g.deskripsi)}</dd>` : ''}
@@ -380,29 +546,341 @@ function kelompok(kunci) {
   return Object.keys(m).map(k => m[k]);
 }
 function renderKreator() {
-  const q = K.q.toLowerCase().trim(), cocok = x => !q || (x.nama + ' ' + Object.keys(x.lain).join(' ')).toLowerCase().indexOf(q) !== -1;
+  const q = K.q.toLowerCase().trim(), cocok = x => !q || (x.nama + ' ' + Object.keys(x.lain).join(' ') + ' ' + (x.email || '')).toLowerCase().indexOf(q) !== -1;
   const kr = kelompok('creator').sort((a, b) => b.karya - a.karya || b.klik - a.klik), sk = kelompok('sekolah').sort((a, b) => b.karya - a.karya || b.klik - a.klik);
   const bulanIni = kelompok('creator').map(x => Object.assign({}, x, { baru: GAMES.filter(g => kunciNama(g.creator) === kunciNama(x.nama) && Date.now() - g.waktu < 30 * HARI).length })).filter(x => x.baru).sort((a, b) => b.baru - a.baru)[0];
   const terbanyakMain = kr.slice().sort((a, b) => b.klik - a.klik)[0];
   const utama = o => { const k = Object.keys(o).sort((a, b) => o[b] - o[a]); return k.length ? k[0] + (k.length > 1 ? ' +' + (k.length - 1) : '') : '-'; };
-  const tabel = (list, kolomLain, judulLain) => `<div class="d-tabel-wadah"><table class="d-tabel">
-    <thead><tr><th>Nama</th><th>${judulLain}</th><th class="kanan">Karya</th><th class="kanan">Dimainkan</th><th>Karya terbaru</th></tr></thead>
+  const em = {}; GAMES.forEach(g => { const e = emailGame(g), k = kunciOrang(g.creator); if (e && k && !em[k]) em[k] = e; });
+  kr.forEach(x => { x.email = em[kunciOrang(x.nama)] || ''; });
+  const nEmail = kr.filter(x => x.email).length, tanpaEmail = kr.filter(x => !x.email);
+  RAPIKAN = saranRapikan();
+  const namaUnik = Object.keys(GAMES.reduce((o, g) => { if (!kosongIsi(g.creator)) o[String(g.creator).trim()] = 1; return o; }, {})).sort((a, b) => a.localeCompare(b, 'id'));
+  const tabel = (list, kolomLain, judulLain, pakaiEmail) => `<div class="d-tabel-wadah"><table class="d-tabel">
+    <thead><tr><th>Nama</th><th>${judulLain}</th>${pakaiEmail ? '<th>Email</th>' : ''}<th class="kanan">Karya</th><th class="kanan">Dimainkan</th><th>Karya terbaru</th></tr></thead>
     <tbody>${list.filter(cocok).map(x => `<tr><td><button type="button" class="d-link tebal" data-act="cari-game" data-v="${esc(x.nama)}">${esc(x.nama)}</button></td>
-      <td data-l="${judulLain}">${esc(kolomLain(x))}</td><td data-l="Karya" class="kanan">${fmt(x.karya)}${x.karya !== x.tayang ? ` <small>(${fmt(x.tayang)} tayang)</small>` : ''}</td>
-      <td data-l="Dimainkan" class="kanan">${fmt(x.klik)}</td><td data-l="Terbaru">${esc(tgl(x.terbaru))}</td></tr>`).join('') || '<tr><td colspan="5" class="d-kosong">Tidak ditemukan.</td></tr>'}</tbody></table></div>`;
-  $('b-kreator').innerHTML = `
+      <td data-l="${judulLain}">${esc(kolomLain(x))}</td>
+      ${pakaiEmail ? `<td data-l="Email"><span class="d-email-sel">${x.email ? esc(x.email) : '<small class="redup-teks">belum ada</small>'}<button type="button" class="d-link" data-act="email-kreator" data-v="${esc(x.nama)}" title="Pasang / ganti email">✏️</button></span></td>` : ''}
+      <td data-l="Karya" class="kanan">${fmt(x.karya)}${x.karya !== x.tayang ? ` <small>(${fmt(x.tayang)} tayang)</small>` : ''}</td>
+      <td data-l="Dimainkan" class="kanan">${fmt(x.klik)}</td><td data-l="Terbaru">${esc(tgl(x.terbaru))}</td></tr>`).join('') || `<tr><td colspan="${pakaiEmail ? 6 : 5}" class="d-kosong">Tidak ditemukan.</td></tr>`}</tbody></table></div>`;
+  $('b-kreator').innerHTML = (VERSI && VERSI < 3 ? `<div class="info-box d-peringatan" style="margin-bottom:16px">🔧 <b>Code.gs versi 3 belum dipasang.</b> Rapikan data, email kreator, dan login Google aktif setelah Code.gs diperbarui & di-deploy ulang.</div>` : '') + `
     <div class="d-angka-grid">
       ${kartuAngka('👩‍🏫', fmt(kr.length), 'Kreator', 'yang karyanya ada di portal')}
       ${kartuAngka('🏫', fmt(sk.length), 'Sekolah / instansi', 'asal para kreator')}
       ${kartuAngka('🏆', bulanIni ? esc(bulanIni.nama) : '-', 'Kreator bulan ini', bulanIni ? fmt(bulanIni.baru) + ' karya dalam 30 hari' : 'belum ada karya baru 30 hari terakhir')}
       ${kartuAngka('🔥', terbanyakMain ? esc(terbanyakMain.nama) : '-', 'Karya paling sering dimainkan', terbanyakMain ? fmt(terbanyakMain.klik) + 'x dimainkan' : '')}
     </div>
-    <div class="d-alat"><input type="search" class="input" id="kCari" placeholder="Cari nama kreator atau sekolah…" value="${esc(K.q)}" aria-label="Cari kreator atau sekolah"></div>
+    <div class="d-dua">
+      <div class="d-kartu">
+        <h3>🧹 Rapikan nama & sekolah <small>${RAPIKAN.length ? RAPIKAN.length + ' saran perbaikan' : 'semua sudah rapi'}</small></h3>
+        ${RAPIKAN.length ? `<p class="catatan">Ejaan yang berbeda-beda untuk orang / sekolah yang sama. Centang yang ingin diperbaiki; tulisan tujuan boleh diubah dulu.</p>
+          <div class="d-rapikan">${RAPIKAN.map((x, i) => `<div class="d-rapikan-baris">
+            <input type="checkbox" class="rp-cek" data-i="${i}" checked aria-label="Perbaiki ${esc(x.ke)}">
+            <span class="d-rapikan-jenis" title="${esc(x.jenis)}">${x.ikon}</span>
+            <span class="d-rapikan-dari">${x.variasi.map(v => `<span>${esc(v.teks)} <small>×${v.n}</small></span>`).join('')}${x.ket ? `<small>${esc(x.ket)}</small>` : ''}</span>
+            <span class="d-rapikan-panah" aria-hidden="true">→</span>
+            <input type="text" class="input rp-ke" data-i="${i}" value="${esc(x.ke)}" aria-label="Tulisan yang benar">
+          </div>`).join('')}</div>
+          <div class="d-tombol-baris" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" data-act="rapikan-terapkan">✨ Terapkan yang dicentang</button></div>`
+          : '<p class="catatan">🎉 Tidak ada ejaan nama atau sekolah yang berbeda-beda.</p>'}
+        <details class="d-gabung"><summary>🔗 Gabungkan dua nama kreator (orang yang sama)</summary>
+          <p class="catatan">Contoh: "Jamaluddin" dan "Tretan Jamal" orang yang sama. Semua karya nama pertama akan memakai nama kedua.</p>
+          <div class="grid-2">
+            <div class="field"><label for="gabungDari">Nama yang diganti</label><select id="gabungDari" class="input">${namaUnik.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
+            <div class="field"><label for="gabungKe">Menjadi</label><select id="gabungKe" class="input">${namaUnik.map((n, i) => `<option${i === 1 ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+          </div>
+          <button type="button" class="btn btn-sm btn-soft" data-act="gabung-kreator">🔗 Gabungkan</button>
+        </details>
+      </div>
+      <div class="d-kartu">
+        <h3>✉️ Email kreator <small>${fmt(nEmail)} dari ${fmt(kr.length)} kreator punya email</small></h3>
+        <p class="catatan">Email dipakai untuk login Google kontributor dan untuk mengabari kreator. <b>Sinkronkan</b> mengambil email dari kolom kontak, lalu memasangnya ke semua karya milik kreator yang sama.</p>
+        <div class="d-tombol-baris"><button type="button" class="btn btn-sm btn-soft" data-act="sinkron-email">🔄 Sinkronkan email</button><button type="button" class="btn btn-sm btn-primary" data-act="email-massal"${nEmail ? '' : ' disabled'}>📨 Kirim email ke kreator</button></div>
+        ${KUOTA_EMAIL >= 0 ? `<p class="catatan" style="margin-top:8px">Sisa kuota email hari ini: <b>${fmt(KUOTA_EMAIL)}</b> (akun Gmail biasa ±100 per hari).</p>` : ''}
+        ${tanpaEmail.length ? `<p class="catatan" style="margin-top:12px"><b>Belum punya email (${tanpaEmail.length}):</b> biasanya dulu mengisi WhatsApp. Tanyakan emailnya, lalu pasang dengan ✏️.</p>
+          <ul class="d-tanpa-email">${tanpaEmail.slice(0, 12).map(x => `<li><span>${esc(x.nama)} <small>${fmt(x.karya)} karya</small></span><button type="button" class="btn btn-sm btn-ghost" data-act="email-kreator" data-v="${esc(x.nama)}">✏️ Pasang email</button></li>`).join('')}</ul>` : ''}
+      </div>
+    </div>
+    <div class="d-alat"><input type="search" class="input" id="kCari" placeholder="Cari nama kreator, sekolah, atau email…" value="${esc(K.q)}" aria-label="Cari kreator atau sekolah"></div>
     <p class="catatan" style="margin-bottom:12px">Klik nama untuk melihat semua gamenya.</p>
-    <div class="d-kartu"><h3>👩‍🏫 Kreator</h3>${tabel(kr, x => utama(x.lain), 'Sekolah')}</div>
+    <div class="d-kartu"><h3>👩‍🏫 Kreator</h3>${tabel(kr, x => utama(x.lain), 'Sekolah', true)}</div>
     <div class="d-kartu"><h3>🏫 Sekolah / instansi</h3>${tabel(sk, x => Object.keys(x.lain).length + ' kreator', 'Kreator')}</div>`;
   const inp = $('kCari');
   inp.addEventListener('input', () => { K.q = inp.value; const pos = inp.selectionStart; renderKreator(); const b = $('kCari'); b.focus(); try { b.setSelectionRange(pos, pos); } catch (e) {} });
+}
+
+/* ================= TAHAP 3: RAPIKAN DATA, EMAIL, BANNER ================= */
+const perluVersi = n => { if (VERSI >= n) return false; toast('Fitur ini aktif setelah Code.gs versi ' + n + ' dipasang & di-deploy.'); return true; };
+let RAPIKAN = [];
+// Saran perbaikan ejaan: sekolah yang sama ditulis berbeda, nama yang sama ditulis berbeda, sekolah kosong padahal karya lain ada.
+function saranRapikan() {
+  const hasil = [], hitung = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  // --- sekolah ---
+  const grup = {};
+  GAMES.forEach(g => { const raw = String(g.sekolah || '').trim(); if (kosongIsi(raw)) return; const k = kunciSekolah(raw); if (k) hitung(grup[k] = grup[k] || {}, raw); });
+  const kunci = Object.keys(grup).sort((a, b) => a.length - b.length), induk = {};
+  kunci.forEach(k => {   // "sdn kowel 3 pamekasan" ikut "sdn kowel 3" (awalan kata, kata berikutnya bukan angka)
+    const p = kunci.find(x => x !== k && x.length < k.length && (k + ' ').indexOf(x + ' ') === 0 && !/^\d/.test(k.slice(x.length + 1)));
+    induk[k] = p ? (induk[p] || p) : k;
+  });
+  const akar = {};
+  kunci.forEach(k => { const a = akar[induk[k]] = akar[induk[k]] || {}; Object.keys(grup[k]).forEach(raw => { a[raw] = (a[raw] || 0) + grup[k][raw]; }); });
+  const tujuanSekolah = {};
+  Object.keys(akar).forEach(a => {
+    const raw = akar[a], rapi = {};
+    Object.keys(raw).forEach(r => { rapi[rapikanSekolah(r)] = (rapi[rapikanSekolah(r)] || 0) + raw[r]; });
+    const ke = Object.keys(rapi).sort((x, y) => rapi[y] - rapi[x] || y.length - x.length)[0];
+    Object.keys(raw).forEach(r => { tujuanSekolah[r] = ke; });
+    if (Object.keys(raw).some(r => r !== ke)) hasil.push({ jenis: 'sekolah', ikon: '🏫', ke: ke, variasi: Object.keys(raw).sort((x, y) => raw[y] - raw[x]).map(r => ({ teks: r, n: raw[r] })),
+      ops: t => Object.keys(raw).filter(r => r !== t).map(r => ({ kolom: 'sekolah', dari: r, ke: t })) });
+  });
+  // --- nama kreator ---
+  const orang = {};
+  GAMES.forEach(g => { const raw = String(g.creator || '').trim(); if (kosongIsi(raw)) return; const k = kunciOrang(raw); if (k) hitung(orang[k] = orang[k] || {}, raw); });
+  Object.keys(orang).forEach(k => {
+    const raw = orang[k], rapi = {};
+    Object.keys(raw).forEach(r => { rapi[rapikanNama(r)] = (rapi[rapikanNama(r)] || 0) + raw[r]; });
+    const ke = Object.keys(rapi).sort((x, y) => (rapi[y] - rapi[x]) || (y.length - x.length))[0];
+    if (Object.keys(raw).some(r => r !== ke)) hasil.push({ jenis: 'nama kreator', ikon: '👩‍🏫', ke: ke, variasi: Object.keys(raw).sort((x, y) => raw[y] - raw[x]).map(r => ({ teks: r, n: raw[r] })),
+      ops: t => Object.keys(raw).filter(r => r !== t).map(r => ({ kolom: 'creator', dari: r, ke: t })) });
+  });
+  // --- sekolah kosong, padahal karya lain dari orang yang sama punya sekolah ---
+  Object.keys(orang).forEach(k => {
+    const milik = GAMES.filter(g => kunciOrang(g.creator) === k), kosong = milik.filter(g => kosongIsi(g.sekolah));
+    if (!kosong.length || kosong.length === milik.length) return;
+    const s = {}; milik.forEach(g => { if (!kosongIsi(g.sekolah)) hitung(s, tujuanSekolah[String(g.sekolah).trim()] || rapikanSekolah(g.sekolah)); });
+    const ke = Object.keys(s).sort((x, y) => s[y] - s[x])[0]; if (!ke) return;
+    const namaRaw = Object.keys(kosong.reduce((o, g) => { o[String(g.creator).trim()] = 1; return o; }, {}));
+    hasil.push({ jenis: 'sekolah kosong', ikon: '➕', ke: ke, variasi: [{ teks: 'sekolah kosong', n: kosong.length }], ket: 'karya ' + namaRaw.join(', '),
+      ops: t => namaRaw.map(n => ({ kolom: 'sekolah', dari: '', ke: t, creator: n })) });
+  });
+  return hasil;
+}
+function terapkanGantiLokal(ganti) {
+  ganti.slice().sort((a, b) => (a.kolom === 'sekolah' ? 0 : 1) - (b.kolom === 'sekolah' ? 0 : 1)).forEach(gt => {
+    const k = gt.kolom === 'sekolah' ? 'sekolah' : 'creator';
+    GAMES.forEach(g => {
+      const v = String(g[k] || '').trim(), cocok = gt.dari === '' ? kosongIsi(v) : v === gt.dari;
+      if (cocok && (gt.creator === undefined || String(g.creator).trim() === gt.creator)) g[k] = gt.ke;
+    });
+  });
+}
+async function kirimRapikan(ganti, pesan) {
+  if (perluVersi(3)) return false;
+  if (!ganti.length) { toast('Tidak ada yang perlu diubah.'); return false; }
+  const j = await kirim({ action: 'rapikan_data', ganti: ganti });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal menyimpan. Coba lagi.'); return false; }
+  terapkanGantiLokal(ganti); isiDatalist(); renderSemua();
+  toast(pesan.replace('{n}', j.jumlah));
+  return true;
+}
+function terapkanRapikan() {
+  const ganti = [];
+  document.querySelectorAll('.rp-cek').forEach(c => {
+    if (!c.checked) return;
+    const i = Number(c.dataset.i), x = RAPIKAN[i], ke = String(document.querySelector('.rp-ke[data-i="' + i + '"]').value || '').trim();
+    if (x && ke) x.ops(ke).forEach(o => ganti.push(o));
+  });
+  if (ganti.length && !confirm('Terapkan ' + ganti.length + ' perbaikan ejaan ke spreadsheet?')) return;
+  kirimRapikan(ganti, '✨ {n} isian diperbaiki.');
+}
+function gabungKreator() {
+  const a = $('gabungDari').value, b = $('gabungKe').value;
+  if (!a || !b || a === b) { toast('Pilih dua nama yang berbeda.'); return; }
+  const n = GAMES.filter(g => String(g.creator).trim() === a).length;
+  if (!confirm(`Ganti nama "${a}" menjadi "${b}" di ${n} karya?`)) return;
+  kirimRapikan([{ kolom: 'creator', dari: a, ke: b }], '🔗 {n} karya kini atas nama ' + b + '.');
+}
+async function sinkronEmail(btn) {
+  if (perluVersi(3)) return;
+  btn.disabled = true; btn.textContent = '⏳ Menyinkronkan…';
+  const j = await kirim({ action: 'sinkron_email' });
+  btn.disabled = false; btn.textContent = '🔄 Sinkronkan email';
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal menyinkronkan.'); return; }
+  await muatSemua(true);
+  toast(j.diisi ? `✅ ${j.diisi} karya kini tercatat emailnya (${j.kreator} kreator).` : '✅ Email sudah sinkron.');
+}
+async function aturEmailKreator(nama) {
+  if (perluVersi(3)) return;
+  const k = kunciOrang(nama), lama = GAMES.find(g => kunciOrang(g.creator) === k && emailGame(g));
+  const e = prompt(`Email untuk "${nama}" (dipakai untuk login Google & kabar dari admin).\nKosongkan untuk menghapus.`, lama ? emailGame(lama) : '');
+  if (e === null) return;
+  const v = e.trim().toLowerCase();
+  if (v && !RE_EMAIL.test(v)) { toast('Alamat email tidak valid.'); return; }
+  const j = await kirim({ action: 'atur_email_kreator', creator: nama, email: v });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal menyimpan email.'); return; }
+  GAMES.forEach(g => { if (kunciOrang(g.creator) === k) g.email = v; });
+  renderSemua(); toast(v ? `Email dipasang di ${j.jumlah} karya.` : 'Email dihapus.');
+}
+
+// ---- Dialog umum ----
+function bukaDialog(judul, html) { $('dialogJudul').textContent = judul; $('dialogIsi').innerHTML = html; $('dialogUmum').hidden = false; document.body.classList.add('laci-buka'); }
+function tutupDialog() { $('dialogUmum').hidden = true; $('dialogIsi').innerHTML = ''; if ($('laciGame').hidden) document.body.classList.remove('laci-buka'); }
+
+// ---- Email massal ke kreator ----
+const ISI_EMAIL_MASSAL = `Halo {nama},
+
+Terima kasih sudah berbagi karya di ${CONFIG.NAMA}. Saat ini ada {jumlah} karya Anda yang tayang dan bisa dimainkan guru serta siswa.
+
+Mulai sekarang, pengajuan karya baru memakai login akun Google. Caranya:
+1. Buka {portal}
+2. Tekan "Ajukan Karya", lalu "Masuk dengan Google"
+3. Pakai akun Google dengan email ini ({email}), supaya karya lama dan baru tercatat atas nama yang sama.
+
+Nama dan sekolah Anda akan terisi otomatis, dan hasil peninjauan kami kabarkan lewat email ini.
+
+Salam hangat,
+Tim ${CONFIG.NAMA}`;
+function bukaEmailMassal() {
+  if (perluVersi(3)) return;
+  const peta = {};
+  GAMES.forEach(g => { const e = emailGame(g); if (!e) return; const x = peta[e] || (peta[e] = { nama: g.creator, n: 0 }); if (!g.sembunyi) x.n++; });
+  const L = Object.keys(peta).sort((a, b) => String(peta[a].nama).localeCompare(peta[b].nama, 'id'));
+  if (!L.length) { toast('Belum ada kreator yang punya email. Tekan "Sinkronkan email" dulu.'); return; }
+  bukaDialog('📨 Kirim email ke kreator', `<form id="formEmailMassal" class="form">
+    <div class="d-penerima"><div class="d-penerima-kepala"><b>Penerima</b><label class="cek"><input type="checkbox" id="emSemua" checked><span>Pilih semua (${L.length})</span></label></div>
+      <div class="d-penerima-daftar">${L.map(e => `<label class="cek"><input type="checkbox" class="em-ke" value="${esc(e)}" checked><span><b>${esc(peta[e].nama)}</b> <small>${esc(e)} · ${peta[e].n} karya tayang</small></span></label>`).join('')}</div></div>
+    <div class="field"><label for="emSubjek">Subjek</label><input id="emSubjek" class="input" maxlength="150" required value="${esc('Ajukan karya di ' + CONFIG.NAMA + ' kini lewat akun Google')}"></div>
+    <div class="field"><label for="emIsi">Isi email</label><textarea id="emIsi" rows="12" required>${esc(ISI_EMAIL_MASSAL)}</textarea><small>{nama}, {email}, {jumlah}, dan {portal} otomatis diganti untuk tiap penerima.</small></div>
+    ${KUOTA_EMAIL >= 0 ? `<p class="catatan">Sisa kuota email hari ini: <b>${fmt(KUOTA_EMAIL)}</b>. Penerima di atas kuota tidak terkirim; ulangi besok.</p>` : ''}
+    <div class="d-tombol-baris"><button type="submit" class="btn btn-primary" id="emKirim">📨 Kirim ke <span id="emJumlah">${L.length}</span> kreator</button><button type="button" class="btn btn-ghost" data-act="tutup-dialog">Batal</button></div>
+  </form>`);
+  const hitungPenerima = () => { $('emJumlah').textContent = document.querySelectorAll('.em-ke:checked').length; };
+  $('emSemua').addEventListener('change', e => { document.querySelectorAll('.em-ke').forEach(c => { c.checked = e.target.checked; }); hitungPenerima(); });
+  document.querySelectorAll('.em-ke').forEach(c => c.addEventListener('change', hitungPenerima));
+  $('formEmailMassal').addEventListener('submit', async e => {
+    e.preventDefault();
+    const kepada = Array.from(document.querySelectorAll('.em-ke:checked')).map(c => c.value);
+    if (!kepada.length) { toast('Pilih minimal satu penerima.'); return; }
+    if (!confirm(`Kirim email ke ${kepada.length} kreator sekarang?`)) return;
+    const btn = $('emKirim'); btn.disabled = true; btn.textContent = '⏳ Mengirim… (jangan tutup halaman)';
+    const j = await kirim({ action: 'email_massal', kepada: kepada, subjek: $('emSubjek').value.trim(), isi: $('emIsi').value });
+    btn.disabled = false; btn.innerHTML = `📨 Kirim ke <span id="emJumlah">${kepada.length}</span> kreator`;
+    if (!j || !j.ok) { toast((j && j.error) || 'Gagal mengirim. Coba lagi.'); return; }
+    if (typeof j.sisaKuota === 'number') KUOTA_EMAIL = j.sisaKuota;
+    tutupDialog(); renderSemua();
+    toast(`✅ ${j.terkirim} email terkirim.${j.gagal && j.gagal.length ? ' ' + j.gagal.length + ' belum terkirim (kuota/waktu habis).' : ''}`);
+  });
+}
+
+// ---- Kabari satu pengaju lewat email ----
+function templateKabari(g, jenis) {
+  const sapa = `Halo ${g.creator},\n\n`, tutup = `\n\nSalam,\nTim ${CONFIG.NAMA}`;
+  if (jenis === 'setuju') return { s: `Karya Anda tayang di ${CONFIG.NAMA}: ${g.judul}`, t: sapa + `Kabar baik! Karya Anda "${g.judul}" sudah disetujui dan tayang di ${CONFIG.NAMA}. Bisa langsung dimainkan di sini:\n${linkGame(g.id)}\n\nTerima kasih sudah berkontribusi.` + tutup };
+  if (jenis === 'revisi') return { s: `Tentang karya Anda: ${g.judul}`, t: sapa + `Terima kasih sudah mengajukan "${g.judul}" ke ${CONFIG.NAMA}. Setelah kami tinjau, ada beberapa hal yang perlu diperbaiki sebelum karya ditayangkan:\n\n- \n\nSilakan perbaiki, lalu ajukan ulang. Kami tunggu karya terbaiknya!` + tutup };
+  return { s: `Dari ${CONFIG.NAMA}: ${g.judul}`, t: sapa + '\n' + tutup };
+}
+function bukaKabariEmail(id, jenis) {
+  const g = cariGame(id), e = g && emailGame(g);
+  if (!e) { toast('Pengaju ini tidak punya alamat email.'); return; }
+  if (perluVersi(3)) return;
+  jenis = jenis || (g.sembunyi ? 'revisi' : 'setuju');
+  const t = templateKabari(g, jenis);
+  bukaDialog('✉️ Kabari lewat email', `<form id="formKabari" class="form">
+    <p class="catatan">Kepada <b>${esc(g.creator)}</b> &lt;${esc(e)}&gt; · karya “${esc(g.judul)}”</p>
+    <div class="pilih-sumber" role="group" aria-label="Contoh isi">${[['setuju', '✅ Disetujui'], ['revisi', '✏️ Perlu perbaikan'], ['kosong', '💬 Pesan bebas']].map(x => `<button type="button" data-act="kabari-template" data-id="${esc(id)}" data-v="${x[0]}" aria-pressed="${x[0] === jenis}">${x[1]}</button>`).join('')}</div>
+    <div class="field"><label for="kbSubjek">Subjek</label><input id="kbSubjek" class="input" maxlength="150" required value="${esc(t.s)}"></div>
+    <div class="field"><label for="kbIsi">Isi email</label><textarea id="kbIsi" rows="11" required>${esc(t.t)}</textarea></div>
+    <div class="d-tombol-baris"><button type="submit" class="btn btn-primary" id="kbKirim">✉️ Kirim email</button>${waGame(g) ? `<a class="btn btn-wa" id="kbWA" target="_blank" rel="noopener noreferrer" href="#">${ic('wa')} Kirim lewat WhatsApp</a>` : ''}<button type="button" class="btn btn-ghost" data-act="tutup-dialog">Batal</button></div>
+  </form>`);
+  const waLink = () => { if ($('kbWA')) $('kbWA').href = 'https://wa.me/' + waGame(g) + '?text=' + encodeURIComponent($('kbIsi').value); };
+  waLink(); $('kbIsi').addEventListener('input', waLink);
+  $('formKabari').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const btn = $('kbKirim'); btn.disabled = true; btn.textContent = '⏳ Mengirim…';
+    const j = await kirim({ action: 'kabari_email', gameId: id, subjek: $('kbSubjek').value.trim(), isi: $('kbIsi').value });
+    btn.disabled = false; btn.textContent = '✉️ Kirim email';
+    if (!j || !j.ok) { toast((j && j.error) || 'Gagal mengirim email.'); return; }
+    if (typeof j.sisaKuota === 'number') KUOTA_EMAIL = j.sisaKuota;
+    tutupDialog(); toast('✅ Email terkirim ke ' + j.ke);
+  });
+}
+
+// ---- Pembuat banner laman utama ----
+let BANNER = [], EDIT_BN = -1, BN_TEMA = 'ungu', BN_TATA = 'samping', bnGambarData = '';
+const hariIni = () => tglKunci(new Date());
+function statusBanner(b) {
+  if (b.aktif === false) return '🙈 Disembunyikan';
+  if (b.mulai && b.mulai > hariIni()) return '🕒 Mulai tampil ' + tgl(new Date(b.mulai + 'T00:00').getTime());
+  if (b.sampai && b.sampai < hariIni()) return '⌛ Sudah berakhir';
+  return '🟢 Sedang tampil' + (b.sampai ? ' sampai ' + tgl(new Date(b.sampai + 'T00:00').getTime()) : '');
+}
+function renderBannerAdmin() {
+  BANNER = bacaBanner(SETTINGS.banner, true);
+  $('daftarBanner').innerHTML = (VERSI && VERSI < 3 ? '<p class="info-box d-peringatan">🔧 Pembuat banner aktif setelah Code.gs versi 3 dipasang & di-deploy.</p>' : '') + (BANNER.length ? `<div class="d-banner-daftar">${BANNER.map((b, i) => `<article class="d-banner-item${b.aktif === false ? ' redup' : ''}">
+      <div class="d-banner-mini" aria-hidden="true"><div class="banner-jalur">${htmlBanner(b)}</div></div>
+      <div class="d-banner-ket"><b>${esc(b.judul || '(tanpa judul)')}</b><small>${statusBanner(b)}</small>
+        <span class="d-tombol-baris">
+          <button type="button" class="btn btn-sm btn-ghost" data-act="banner-geser" data-id="${i}" data-v="-1" ${i ? '' : 'disabled'} aria-label="Naikkan">↑</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-act="banner-geser" data-id="${i}" data-v="1" ${i < BANNER.length - 1 ? '' : 'disabled'} aria-label="Turunkan">↓</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-act="banner-ubah" data-id="${i}">✏️ Ubah</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-act="banner-aktif" data-id="${i}">${b.aktif === false ? '👁️ Tampilkan' : '🙈 Sembunyikan'}</button>
+          <button type="button" class="btn btn-sm btn-danger" data-act="banner-hapus" data-id="${i}" aria-label="Hapus banner">🗑️</button>
+        </span></div></article>`).join('')}</div>`
+    : '<p class="catatan">Belum ada banner. Tekan <b>Buat banner</b> untuk membuat info lomba, pelatihan, atau ajakan, lengkap dengan gambar dan tombol.</p>');
+}
+function bukaEditorBanner(i) {
+  if (perluVersi(3)) return;
+  if (i < 0 && BANNER.length >= 5) { toast('Maksimal 5 banner. Hapus atau ubah yang lama.'); return; }
+  EDIT_BN = i;
+  const b = i >= 0 ? BANNER[i] : { aktif: true, tema: 'ungu', tata: 'samping' };
+  [['bnLabel', 'label'], ['bnJudul', 'judul'], ['bnTeks', 'teks'], ['bnTombol', 'tombol'], ['bnLink', 'link'], ['bnMulai', 'mulai'], ['bnSampai', 'sampai']].forEach(x => { $(x[0]).value = b[x[1]] || ''; });
+  $('bnGambar').value = String(b.gambar || '').indexOf('data:') === 0 ? '' : (b.gambar || ''); $('bnFile').value = ''; bnGambarData = '';
+  $('bnAktif').checked = b.aktif !== false; BN_TEMA = TEMA_BANNER[b.tema] ? b.tema : 'ungu'; BN_TATA = b.tata === 'penuh' ? 'penuh' : 'samping';
+  $('formBanner').hidden = false; $('btnSimpanBanner').textContent = i >= 0 ? 'Simpan perubahan' : 'Simpan banner';
+  pratinjauBanner();
+  $('formBanner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => $('bnJudul').focus({ preventScroll: true }), 300);
+}
+function dataBannerForm() {
+  const lama = EDIT_BN >= 0 ? BANNER[EDIT_BN] : {};
+  return { id: lama.id || 'bn-' + Date.now().toString(36), aktif: $('bnAktif').checked, label: $('bnLabel').value.trim(), judul: $('bnJudul').value.trim(), teks: $('bnTeks').value.trim(),
+    tombol: $('bnTombol').value.trim(), link: $('bnLink').value.trim(), gambar: bnGambarData || $('bnGambar').value.trim(), tema: BN_TEMA, tata: BN_TATA, mulai: $('bnMulai').value, sampai: $('bnSampai').value };
+}
+function pratinjauBanner() {
+  $('bnTema').innerHTML = Object.keys(TEMA_BANNER).map(k => `<button type="button" data-act="bn-tema" data-v="${k}" aria-pressed="${k === BN_TEMA}" aria-label="Warna ${k}" title="${k}" style="background:linear-gradient(120deg,${TEMA_BANNER[k][0]},${TEMA_BANNER[k][1]})"></button>`).join('');
+  document.querySelectorAll('[data-act="bn-tata"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === BN_TATA));
+  const d = dataBannerForm();
+  $('bnPratinjau').innerHTML = d.judul || d.gambar ? htmlBanner(d) : '<p class="catatan" style="padding:30px;text-align:center">Isi judul untuk melihat pratinjau.</p>';
+}
+$('formBanner').addEventListener('input', e => { if (e.target.id === 'bnGambar') { bnGambarData = ''; $('bnFile').value = ''; } pratinjauBanner(); });
+$('bnFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { bnGambarData = await kompresFoto(f, 1600, 0.82); $('bnGambar').value = ''; pratinjauBanner(); }
+  catch (err) { bnGambarData = ''; toast('Gambar tidak bisa dibaca.'); }
+});
+async function simpanBanner(list, pesan) {
+  const teks = JSON.stringify(list);
+  if (teks.length > 8000) { toast('Banner terlalu panjang. Pendekkan teksnya.'); return false; }
+  const j = await kirim({ action: 'simpan_pengaturan', settings: { banner: teks } });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal menyimpan banner.'); return false; }
+  SETTINGS.banner = teks; renderBannerAdmin(); toast(pesan);
+  return true;
+}
+$('formBanner').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = dataBannerForm();
+  if (!d.judul) { toast('Judul banner wajib diisi.'); $('bnJudul').focus(); return; }
+  if (d.mulai && d.sampai && d.sampai < d.mulai) { toast('Tanggal "sampai" harus setelah tanggal mulai.'); return; }
+  const btn = $('btnSimpanBanner'), teks = btn.textContent; btn.disabled = true; btn.textContent = 'Menyimpan…';
+  if (String(d.gambar).indexOf('data:') === 0) {
+    btn.textContent = 'Mengunggah gambar…';
+    const u = await kirim({ action: 'unggah_gambar', gambar: d.gambar });
+    if (!u || !u.ok) { btn.disabled = false; btn.textContent = teks; toast((u && u.error) || 'Gagal mengunggah gambar.'); return; }
+    d.gambar = u.url; bnGambarData = ''; $('bnGambar').value = u.url;
+  }
+  const L = BANNER.slice(); if (EDIT_BN >= 0) L[EDIT_BN] = d; else L.push(d);
+  const ok = await simpanBanner(L, EDIT_BN >= 0 ? 'Banner diperbarui. Tampil di portal dalam beberapa menit.' : '🎉 Banner dibuat. Tampil di portal dalam beberapa menit.');
+  btn.disabled = false; btn.textContent = teks;
+  if (ok) $('formBanner').hidden = true;
+});
+async function ubahDaftarBanner(i, jenis, arah) {
+  if (perluVersi(3)) return;
+  const L = BANNER.slice(), b = L[i]; if (!b) return;
+  if (jenis === 'hapus') { if (!confirm(`Hapus banner "${b.judul}"?`)) return; L.splice(i, 1); }
+  else if (jenis === 'aktif') L[i] = Object.assign({}, b, { aktif: b.aktif === false });
+  else { const j2 = i + arah; if (j2 < 0 || j2 >= L.length) return; L[i] = L[j2]; L[j2] = b; }
+  await simpanBanner(L, jenis === 'hapus' ? 'Banner dihapus.' : jenis === 'aktif' ? (b.aktif === false ? 'Banner ditampilkan.' : 'Banner disembunyikan.') : 'Urutan banner disimpan.');
 }
 
 /* ================= STATISTIK ================= */
@@ -529,11 +1007,16 @@ async function setujuiGame(id) {
   g.sembunyi = false; g.status = 'disetujui'; renderSemua();
   const box = $('hasilSetuju'), kotak = (kls, isi) => `<div class="info-box d-hasil ${kls}">${isi}<button type="button" class="icon-btn kecil" data-act="tutup-hasil" aria-label="Tutup">${ic('x')}</button></div>`;
   if (j.dilewati) { toast('Game ditayangkan.'); return; }
-  if (j.tipe === 'email') box.innerHTML = j.emailTerkirim ? kotak('hijau', `✅ "${esc(g.judul)}" disetujui. Email terkirim ke <b>${esc(j.kontak)}</b>.`) : kotak('merah', `⚠️ Disetujui, tetapi email ke <b>${esc(j.kontak)}</b> gagal terkirim.`);
-  else if (j.tipe === 'wa') {
-    const teks = `Halo ${j.creator}, kabar baik! Karya Anda "${j.judul}" sudah disetujui dan tayang di ${CONFIG.NAMA}: ${linkGame(id)}\n\nTerima kasih sudah berkontribusi.`;
-    box.innerHTML = kotak('hijau', `✅ "${esc(g.judul)}" disetujui. Kontak pengaju berupa WhatsApp. <a class="btn btn-sm btn-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/${nomorWA(j.kontak)}?text=${encodeURIComponent(teks)}">${ic('wa')} Kabari ${esc(j.creator)}</a>`);
-  } else box.innerHTML = kotak('hijau', `✅ "${esc(g.judul)}" disetujui. Kontak pengaju: <b>${esc(j.kontak || '-')}</b>`);
+  const email = j.email || (j.tipe === 'email' ? j.kontak : ''), wa = nomorWA(j.wa || (j.tipe === 'wa' ? j.kontak : ''));
+  const teksWA = `Halo ${j.creator}, kabar baik! Karya Anda "${j.judul}" sudah disetujui dan tayang di ${CONFIG.NAMA}: ${linkGame(id)}
+
+Terima kasih sudah berkontribusi.`;
+  const bagian = [];
+  if (email) bagian.push(j.emailTerkirim ? `📧 Email otomatis terkirim ke <b>${esc(email)}</b>.` : `⚠️ Email ke <b>${esc(email)}</b> gagal terkirim.`);
+  if (!email && !wa) bagian.push(`Kontak pengaju: <b>${esc(j.kontak || '-')}</b>`);
+  const tombol = (wa ? `<a class="btn btn-sm btn-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(teksWA)}">${ic('wa')} Kabari lewat WhatsApp</a>` : '') +
+    (email ? `<button type="button" class="btn btn-sm btn-soft" data-act="kabari-email" data-id="${esc(id)}" data-v="setuju">✉️ ${j.emailTerkirim ? 'Kirim email tambahan' : 'Kirim email'}</button>` : '');
+  box.innerHTML = kotak(email && !j.emailTerkirim ? 'merah' : 'hijau', `✅ "${esc(g.judul)}" disetujui. ${bagian.join(' ')}${tombol ? `<span class="d-tombol-baris">${tombol}</span>` : ''}`);
   toast('Game ditayangkan.');
   if (bagianAktif() !== 'ajuan') location.hash = '#ajuan';
 }
@@ -862,10 +1345,29 @@ document.addEventListener('click', e => {
     case 'pesan-hapus': hapusPesan(id); break;
     case 'unduh-csv': unduhCSV(); break;
     case 'unduh-json': unduhJSON(); break;
+    case 'rapikan-terapkan': terapkanRapikan(); break;
+    case 'tren-m': TREN.m = v; renderBeranda(); break;
+    case 'tren-r': TREN.r = Number(v); renderBeranda(); break;
+    case 'gabung-kreator': gabungKreator(); break;
+    case 'sinkron-email': sinkronEmail(el); break;
+    case 'email-kreator': aturEmailKreator(v); break;
+    case 'email-massal': bukaEmailMassal(); break;
+    case 'kabari-email': bukaKabariEmail(id, v); break;
+    case 'kabari-template': { const g = cariGame(id), t = g && templateKabari(g, v); if (!t) break; $('kbSubjek').value = t.s; $('kbIsi').value = t.t; $('kbIsi').dispatchEvent(new Event('input')); document.querySelectorAll('[data-act="kabari-template"]').forEach(x => x.setAttribute('aria-pressed', x === el)); break; }
+    case 'tutup-dialog': tutupDialog(); break;
+    case 'banner-baru': bukaEditorBanner(-1); break;
+    case 'banner-ubah': bukaEditorBanner(Number(id)); break;
+    case 'banner-batal': $('formBanner').hidden = true; break;
+    case 'banner-geser': ubahDaftarBanner(Number(id), 'geser', Number(v)); break;
+    case 'banner-aktif': ubahDaftarBanner(Number(id), 'aktif'); break;
+    case 'banner-hapus': ubahDaftarBanner(Number(id), 'hapus'); break;
+    case 'bn-tema': BN_TEMA = v; pratinjauBanner(); break;
+    case 'bn-tata': BN_TATA = v; pratinjauBanner(); break;
+    case 'bn-layar': document.querySelectorAll('[data-act="bn-layar"]').forEach(x => x.setAttribute('aria-pressed', x === el)); document.querySelector('.d-pratinjau-layar').classList.toggle('hp', v === 'hp'); break;
   }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('zoomFoto').hidden) $('zoomFoto').hidden = true; else if (!$('laciGame').hidden) tutupLaci(); else document.body.classList.remove('menu-buka'); }
+  if (e.key === 'Escape') { if (!$('dialogUmum').hidden) tutupDialog(); else if (!$('zoomFoto').hidden) $('zoomFoto').hidden = true; else if (!$('laciGame').hidden) tutupLaci(); else document.body.classList.remove('menu-buka'); }
   if (e.key === 'Enter' && e.target.matches && e.target.matches('.d-batang-baris[role=button]')) e.target.click();
 });
 

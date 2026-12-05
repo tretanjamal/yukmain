@@ -127,6 +127,107 @@ function urutkanSorotan(list, urutan) {
   const pos = id => { const i = u.indexOf(id); return i === -1 ? 1e9 : i; };
   return list.slice().sort((a, b) => (pos(a.id) - pos(b.id)) || (b.waktu - a.waktu));
 }
+/* ---- Rapikan nama kreator & sekolah (sama persis di inti.js dan Code.gs) ---- */
+const SINGKATAN_SEKOLAH = { UPTD: 'UPTD', UPT: 'UPT', SDN: 'SDN', SMPN: 'SMPN', SMAN: 'SMAN', SMKN: 'SMKN', MIN: 'MIN', MTSN: 'MTsN', MAN: 'MAN', SD: 'SD', SMP: 'SMP', SMA: 'SMA', SMK: 'SMK',
+  MI: 'MI', MTS: 'MTs', MA: 'MA', TK: 'TK', TKN: 'TKN', KB: 'KB', RA: 'RA', PAUD: 'PAUD', SLB: 'SLB', SLBN: 'SLBN', SDIT: 'SDIT', SMPIT: 'SMPIT', SMAIT: 'SMAIT', IT: 'IT', PGRI: 'PGRI',
+  YPI: 'YPI', TPQ: 'TPQ', PKBM: 'PKBM', SPS: 'SPS', TPA: 'TPA', PP: 'PP', MTSS: 'MTsS', MAS: 'MAS', MIS: 'MIS', SDS: 'SDS', SMPS: 'SMPS', SMAS: 'SMAS', SMKS: 'SMKS', NU: 'NU' };
+const GELAR_BAKU = ['S.Pd', 'S.Pd.I', 'S.Pd.SD', 'S.Pd.Gr', 'M.Pd', 'M.Pd.I', 'S.Si', 'M.Si', 'S.Kom', 'M.Kom', 'S.Ag', 'M.Ag', 'S.E', 'M.M', 'S.H', 'S.T', 'S.Sos', 'S.Hum', 'M.Hum',
+  'S.Psi', 'S.IP', 'S.S', 'S.Kep', 'S.Tr.Kom', 'Gr', 'Lc', 'Ns', 'Dr', 'Drs', 'Dra', 'H', 'Hj', 'Ir', 'Prof'];
+const kapitalKata = w => w.split('-').map(x => x ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x).join('-');
+const seragamHuruf = w => { const h = w.replace(/[^A-Za-z]/g, ''); return h.length > 0 && (h === h.toUpperCase() || h === h.toLowerCase()); };
+function rapikanSekolah(s) {
+  let t = String(s || '').replace(/\s+/g, ' ').trim();
+  if (/^[-–—.\s]*$/.test(t)) return '';
+  // "SD Negeri", "SD N", "sdn" → SDN (begitu juga SMP, SMA, SMK, MI, MTs, MA, TK)
+  t = t.replace(/\b(SD|SMP|SMA|SMK|MI|MTS|MA|TK|SLB)\s*N(?:egeri|eg\.?)?\b\.?/gi, (m, j) => j.toUpperCase() + 'N');
+  t = t.replace(/\bU\.?P\.?T\.?D\.?(?=\s)/gi, 'UPTD');
+  return t.split(' ').map(w => {
+    const u = w.toUpperCase().replace(/[.,]+$/, '');
+    if (SINGKATAN_SEKOLAH[u]) return SINGKATAN_SEKOLAH[u] + w.slice(u.length);
+    if (/\d/.test(w)) return w.toUpperCase();
+    if (/^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)$/i.test(w)) return w.toUpperCase();
+    return seragamHuruf(w) ? kapitalKata(w) : w;
+  }).join(' ').trim();
+}
+const kunciSekolah = s => rapikanSekolah(s).toLowerCase().replace(/^upt(d)?\s+/, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+function rapikanGelar(g) {
+  const t = String(g || '').replace(/\s+/g, '').replace(/,/g, '.').replace(/\.+$/, '');
+  if (!t) return '';
+  const k = t.toLowerCase();
+  for (let i = 0; i < GELAR_BAKU.length; i++) if (GELAR_BAKU[i].toLowerCase() === k) return GELAR_BAKU[i] + (GELAR_BAKU[i].indexOf('.') === -1 && GELAR_BAKU[i].length <= 4 ? '.' : '');
+  return t.split('.').map(x => x ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x).join('.');
+}
+const RE_GELAR = /^(s|m|d)[.,]\s?[a-z]{1,4}([.,]\s?[a-z]{1,4})*\.?$|^(dr|drs|dra|gr|lc|ns|ir|prof)\.?$/i;
+const RE_GELAR_DEPAN = /^(dr|drs|dra|h|hj|ir|prof)\.$/i;
+function pisahNama(s) {
+  const t = String(s || '').replace(/\s+/g, ' ').trim()   // "S,pd" / "S. Pd" → "S.pd"
+    .replace(/(^|\s)([SsMm])\s?[,.]\s?(pd|si|kom|ag|e|h|t|sos|hum|psi|ip|kep|ked|farm|ds|sn|s|m|ak|tr)(?=$|[\s,.])/gi, '$1$2.$3');
+  if (/^[-–—.\s]*$/.test(t)) return { depan: [], nama: '', gelar: [] };
+  const koma = t.split(',');
+  let kata = koma[0].trim().split(' ').filter(Boolean);
+  let gelar = koma.slice(1).join(',').split(/[,\s]+/).filter(Boolean);
+  const depan = [];
+  while (kata.length > 1 && RE_GELAR_DEPAN.test(kata[0])) depan.push(kata.shift());
+  while (kata.length > 1 && RE_GELAR.test(kata[kata.length - 1])) gelar.unshift(kata.pop());
+  // "S" "Pd" yang terpisah spasi → satu gelar
+  const g2 = [];
+  gelar.forEach(x => { if (g2.length && /^[a-z]{1,4}\.?$/i.test(x) && /^[sm]\.?$/i.test(g2[g2.length - 1])) g2[g2.length - 1] += '.' + x; else g2.push(x); });
+  return { depan: depan, nama: kata.join(' '), gelar: g2 };
+}
+function rapikanNama(s) {
+  const p = pisahNama(s); if (!p.nama) return '';
+  const nama = p.nama.split(' ').map(w => seragamHuruf(w) ? kapitalKata(w) : w).join(' ');
+  const depan = p.depan.map(rapikanGelar), gelar = p.gelar.map(rapikanGelar).filter(Boolean);
+  return (depan.length ? depan.join(' ') + ' ' : '') + nama + (gelar.length ? ', ' + gelar.join(', ') : '');
+}
+const kunciOrang = s => pisahNama(s).nama.toLowerCase().replace(/[^a-z]/g, '');
+/* ---- Banner laman utama (dibuat di dasbor → Tampilan, disimpan di pengaturan "banner") ---- */
+const TEMA_BANNER = { ungu: ['#5B21B6', '#A855F7'], oranye: ['#C2410C', '#F59E0B'], hijau: ['#047857', '#22C55E'], biru: ['#075985', '#38BDF8'], merah: ['#BE123C', '#FB7185'], gelap: ['#0F172A', '#475569'] };
+function bacaBanner(teks, semua) {
+  let L = []; try { L = JSON.parse(teks || '[]'); } catch (e) { L = []; }
+  if (!Array.isArray(L)) return [];
+  const d = new Date(), kini = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return L.filter(b => b && typeof b === 'object' && (b.judul || b.gambar))
+    .filter(b => semua || (b.aktif !== false && (!b.mulai || b.mulai <= kini) && (!b.sampai || b.sampai >= kini)));
+}
+function htmlBanner(b) {
+  const g = String(b.gambar || '').trim();
+  const t = TEMA_BANNER[b.tema] || TEMA_BANNER.ungu, img = amanUrl(g) || (/^(\.\/)?assets\/[\w\-./]+$/.test(g) && g.indexOf('..') < 0 ? (/\/admin\//.test(location.pathname) ? '../' : '') + g.replace(/^\.\//, '') : '');
+  const link = /^(https?:\/\/|#)/i.test(String(b.link || '').trim()) ? String(b.link).trim() : '';
+  const luar = /^https?:\/\//i.test(link) && link.indexOf(location.origin) !== 0;
+  const penuh = b.tata === 'penuh' && img;
+  return `<div class="banner-slide${penuh ? ' banner-penuh' : ''}${img ? '' : ' tanpa-gambar'}" style="--b1:${t[0]};--b2:${t[1]}">
+    ${penuh ? `<img class="banner-latar" src="${esc(img)}" alt="" loading="lazy">` : ''}
+    <div class="banner-isi">
+      ${b.label ? `<span class="banner-label">${esc(b.label)}</span>` : ''}
+      ${b.judul ? `<h2>${esc(b.judul)}</h2>` : ''}
+      ${b.teks ? `<p>${esc(b.teks)}</p>` : ''}
+      ${link ? `<a class="btn banner-tombol" href="${esc(link)}"${luar ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(b.tombol || 'Lihat selengkapnya')} →</a>` : ''}
+    </div>
+    ${!penuh && img ? `<div class="banner-gambar"><img src="${esc(img)}" alt="" loading="lazy"></div>` : ''}
+  </div>`;
+}
+/* ---- Login Google (Google Identity Services); dipakai portal (kontributor) & dasbor (admin) ---- */
+let janjiGSI = null;
+function muatGoogleLogin() {
+  if (!CONFIG.GOOGLE_CLIENT_ID) return Promise.resolve(false);
+  if (window.google && google.accounts && google.accounts.id) return Promise.resolve(true);
+  if (!janjiGSI) janjiGSI = new Promise(ok => {
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => ok(!!(window.google && google.accounts && google.accounts.id));
+    sc.onerror = () => { janjiGSI = null; ok(false); };
+    document.head.appendChild(sc);
+  });
+  return janjiGSI;
+}
+async function pasangTombolGoogle(el, callback, teks) {
+  if (!el || !(await muatGoogleLogin())) return false;
+  google.accounts.id.initialize({ client_id: CONFIG.GOOGLE_CLIENT_ID, callback: callback, cancel_on_tap_outside: true, ux_mode: 'popup' });
+  el.innerHTML = '';
+  google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: teks || 'signin_with', locale: 'id', width: Math.max(220, Math.min(320, el.clientWidth || 300)) });
+  return true;
+}
 const isBaru = g => g.waktu && (Date.now() - g.waktu) < 14 * 864e5;
 function normalGame(g) {
   return Object.assign({}, g, {

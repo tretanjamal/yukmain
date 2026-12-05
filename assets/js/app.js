@@ -14,7 +14,7 @@ let SETTINGS = {
   foto_pengembang: '', link_saweria: 'https://saweria.co', sosmed_instagram: '', sosmed_youtube: '', sosmed_portofolio: '',
   adsense_code: '', total_pengunjung: 0, pengunjung_unik: 0, pengumuman: '', wa_admin: '', qris_gambar: '',
   unggulan_label: '', unggulan_judul: '', unggulan_deskripsi: '', unggulan_link: '', unggulan_tombol: '',
-  peran_pengembang: '', hakcipta_gambar: '', hakcipta_sejak: '', hakcipta_teks: '', hakcipta_daftar: '', urutan_sorot: ''
+  peran_pengembang: '', hakcipta_gambar: '', hakcipta_sejak: '', hakcipta_teks: '', hakcipta_daftar: '', urutan_sorot: '', banner: ''
 };
 const S = { kategori: 'Semua', fase: 'Semua', mapel: 'Semua', sort: 'populer', q: '', fav: false, paket: null };
 // Paket Kelas: ?paket=id1,id2,…&judul=… → hanya game pilihan guru yang tampil.
@@ -119,6 +119,11 @@ function pasangDataPengaturan() {
   di.textContent = inisial(SETTINGS.nama_pengembang);
   df.onerror = () => { df.hidden = true; di.hidden = false; };
   df.hidden = !foto; di.hidden = !!foto; if (foto) df.src = foto;
+  const hf = $('heroDevFoto'), hi = $('heroDevInisial'), panggil = String(SETTINGS.nama_pengembang || '').match(/\(([^)]+)\)/);
+  $('heroDevNama').textContent = panggil ? panggil[1] : (String(SETTINGS.nama_pengembang || '').trim() || 'Kenali pembuatnya');
+  hi.textContent = inisial(SETTINGS.nama_pengembang);
+  hf.onerror = () => { hf.hidden = true; hi.hidden = false; };
+  hf.hidden = !foto; hi.hidden = !!foto; if (foto) hf.src = foto;
   // Media sosial (Tentang, Apresiasi, footer)
   const sos = htmlSosmed();
   $('wadahSosmedDev').innerHTML = $('apresiasiSosmed').innerHTML = $('footerSosmed').innerHTML = sos;
@@ -141,7 +146,7 @@ function pasangDataPengaturan() {
   $('statPengunjungUnik').textContent = fmt(SETTINGS.pengunjung_unik);
   AngkaFooter.set('footerPengunjung', SETTINGS.total_pengunjung);
   $('devWA').hidden = !(typeof nomorWA === 'function' && nomorWA(SETTINGS.wa_admin));
-  renderPengumuman(); renderUnggulan();
+  renderPengumuman(); renderUnggulan(); renderBanner();
 }
 function renderUnggulan() {
   const judul = String(SETTINGS.unggulan_judul || '').trim(), link = amanUrl(SETTINGS.unggulan_link);
@@ -725,13 +730,16 @@ $('formAjukanKarya').addEventListener('submit', async e => {
   const btn = $('btnKirimAjukan'); btn.disabled = true; btn.textContent = 'Mengirim…';
   const payload = {
     id: 'gm-' + Date.now().toString(36), judul: $('ajukanJudul').value.trim(), fase: $('ajukanFase').value, mapel: normMapel($('ajukanMapel').value),
-    kategori: $('ajukanKategori').value, creator: $('ajukanCreator').value.trim(), sekolah: $('ajukanSekolah').value.trim(), kontak: $('ajukanKontak').value.trim(),
+    kategori: $('ajukanKategori').value, creator: $('ajukanCreator').value.trim(), sekolah: $('ajukanSekolah').value.trim(), kontak: $('ajukanKontak').value.trim() || (AKUN && loginKontributor() ? AKUN.email : ''),
     url: $('ajukanUrl').value.trim(), video: $('ajukanVideo').value.trim(), thumbnail: thumb, tujuan: $('ajukanTujuan').value.trim(),
     deskripsi: $('ajukanDeskripsi').value.trim(), website: $('ajukanWeb').value, sorot: false, sembunyi: true, sumber: 'kontributor', clicks: 0, waktu: Date.now()
   };
-  const j = await kirimApi({ action: 'ajukan', game: payload });
+  const j = await kirimApi(Object.assign({ action: 'ajukan', game: payload }, AKUN && loginKontributor() ? { sesi: AKUN.sesi } : {}));
   btn.disabled = false; btn.textContent = 'Kirim Pengajuan';
+  if (j && j.perluLogin) { simpanAkun(null); siapkanAjukan(); tampilkanToast('Sesi login berakhir. Silakan masuk lagi dengan Google.'); return; }
   if (j && j.ok) {
+    if (AKUN) simpanAkun(Object.assign({}, AKUN, { nama: j.creator || payload.creator, sekolah: j.sekolah || payload.sekolah, terkunci: true,
+      karya: [{ judul: payload.judul, status: 'menunggu', waktu: Date.now() }].concat(AKUN.karya || []) }));
     SoundEffects.sukses(); tutupModal('modalAjukan'); $('formAjukanKarya').reset(); thumbData = ''; setThumbMode('url');
     if (window.konfeti) konfeti();
     tampilkanToast('🎉 Karya terkirim! Kami kabari setelah ditinjau.');
@@ -740,6 +748,134 @@ $('formAjukanKarya').addEventListener('submit', async e => {
     tampilkanToast((j && j.error) || (thumbMode === 'file' ? 'Gagal mengirim. Coba pakai link gambar.' : 'Gagal mengirim pengajuan. Coba lagi.'));
   }
 });
+
+/* ================= AKUN KONTRIBUTOR (login Google sebelum ajukan karya) ================= */
+const KUNCI_AKUN = 'yukmain_kontributor';
+let AKUN = (() => { const a = baca(KUNCI_AKUN, null); return a && a.sesi && a.exp > Date.now() ? a : null; })();
+const loginKontributor = () => !!CONFIG.GOOGLE_CLIENT_ID;
+function simpanAkun(a) { AKUN = a; if (a) simpan(KUNCI_AKUN, a); else { try { localStorage.removeItem(KUNCI_AKUN); } catch (e) {} } }
+const INFO_AJUKAN = $('ajukanInfo').innerHTML;
+function petaSekolahPortal() {
+  const peta = {};
+  GAMES.forEach(g => { const s = rapikanSekolah(g.sekolah); if (s) { const k = kunciSekolah(s); peta[k] = peta[k] || {}; peta[k][s] = (peta[k][s] || 0) + 1; } });
+  return Object.keys(peta).map(k => Object.keys(peta[k]).sort((a, b) => peta[k][b] - peta[k][a])[0]);
+}
+function bukaAjukan() {
+  $('listSekolahPortal').innerHTML = petaSekolahPortal().sort().map(s => `<option value="${esc(s)}">`).join('');
+  siapkanAjukan(); bukaModal('modalAjukan');
+  if (AKUN && loginKontributor()) segarkanAkun();
+}
+function siapkanAjukan() {
+  const aktif = loginKontributor(), masuk = aktif && !!AKUN;
+  $('ajukanMasuk').hidden = !aktif || masuk;
+  $('formAjukanKarya').classList.toggle('perlu-masuk', aktif && !masuk);
+  $('ajukanAkun').hidden = !masuk;
+  $('ajukanInfo').innerHTML = masuk ? 'Karya <b>tidak langsung tampil</b>. Admin meninjau dulu, lalu mengabari lewat email akun Anda (dan WhatsApp bila diisi).' : INFO_AJUKAN;
+  const kontak = $('ajukanKontak'), cr = $('ajukanCreator'), cat = $('ajukanCreatorCatatan');
+  kontak.required = !masuk;
+  $('ajukanKontakLabel').textContent = masuk ? 'Nomor WhatsApp (opsional)' : 'WhatsApp atau email *';
+  kontak.placeholder = masuk ? 'Boleh dikosongkan, kabar tetap dikirim ke email' : 'Untuk mengabari hasil peninjauan';
+  cr.readOnly = !!(masuk && AKUN.terkunci); cat.hidden = !cr.readOnly;
+  if (masuk) {
+    if (AKUN.nama && (!cr.value || cr.readOnly)) cr.value = AKUN.nama;
+    if (AKUN.sekolah && !$('ajukanSekolah').value) $('ajukanSekolah').value = AKUN.sekolah;
+    cat.textContent = 'Nama mengikuti karya Anda sebelumnya agar tidak dobel. Perlu diganti? Hubungi admin.';
+    renderAkunAjukan();
+  } else if (aktif) {
+    pasangTombolGoogle($('tombolGoogleKontributor'), loginKontributorGoogle).then(ok => {
+      if (!ok) $('tombolGoogleKontributor').innerHTML = '<p class="catatan">Tombol Google belum termuat. Periksa internet, lalu buka lagi jendela ini.</p>';
+    });
+  }
+}
+function renderAkunAjukan() {
+  const a = AKUN, k = a.karya || [], av = avatar(a.nama || a.email);
+  const label = { tayang: '✅ Tayang', menunggu: '⏳ Ditinjau', disembunyikan: '🙈 Disembunyikan' };
+  $('ajukanAkun').innerHTML = `<div class="ajukan-akun-baris">
+      ${amanUrl(a.foto) ? `<img class="ajukan-akun-foto" src="${esc(amanUrl(a.foto))}" alt="" referrerpolicy="no-referrer">` : `<span class="ajukan-akun-foto" style="background:${av.warna}">${esc(av.huruf)}</span>`}
+      <span class="ajukan-akun-teks"><small>Masuk sebagai</small><b>${esc(a.nama || 'Kontributor')}</b><small>${esc(a.email)}</small></span>
+      <button type="button" class="link-btn" data-act="akun-keluar">Ganti akun</button></div>
+    ${k.length ? `<details class="ajukan-karya"><summary>📚 Karya Anda di ${esc(CONFIG.NAMA)} (${k.length})</summary><ul>${k.map(x => `<li><span>${esc(x.judul)}</span><em class="st-${esc(x.status)}">${label[x.status] || esc(x.status)}</em></li>`).join('')}</ul></details>` : ''}`;
+}
+async function loginKontributorGoogle(resp) {
+  const j = await kirimApi({ action: 'masuk_google', credential: resp && resp.credential });
+  if (!j || !j.ok) { SoundEffects.error(); tampilkanToast(j && j.error && j.error !== 'unauthorized' ? j.error : 'Login Google belum aktif di server. Coba lagi nanti.'); return; }
+  simpanAkun({ sesi: j.sesi, email: j.email, nama: j.nama, sekolah: j.sekolah, terkunci: !!j.terkunci, foto: j.foto, karya: j.karya || [], exp: Date.now() + 29 * 864e5 });
+  SoundEffects.sukses(); tampilkanToast('👋 Halo, ' + (j.nama || j.email) + '!');
+  siapkanAjukan();
+}
+async function segarkanAkun() {
+  if (!AKUN) return;
+  const j = await kirimApi({ action: 'profil_saya', sesi: AKUN.sesi });
+  if (!AKUN || !j) return;
+  if (j.perluLogin) { simpanAkun(null); siapkanAjukan(); return; }
+  if (j.ok) { simpanAkun(Object.assign({}, AKUN, { nama: j.nama || AKUN.nama, terkunci: !!j.terkunci || AKUN.terkunci, sekolah: j.sekolah || AKUN.sekolah, karya: j.karya || [] })); siapkanAjukan(); }
+}
+function keluarAkun() {
+  simpanAkun(null);
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  $('ajukanCreator').value = ''; $('ajukanSekolah').value = '';
+  siapkanAjukan();
+}
+// Nama & sekolah dirapikan saat selesai diketik; bila sudah ada di portal, pakai ejaan yang sama (cegah dobel).
+$('ajukanSekolah').addEventListener('change', e => {
+  const v = rapikanSekolah(e.target.value), k = kunciSekolah(v);
+  e.target.value = petaSekolahPortal().find(x => kunciSekolah(x) === k) || v;
+});
+$('ajukanCreator').addEventListener('change', e => {
+  if (e.target.readOnly) return;
+  const v = rapikanNama(e.target.value), k = kunciOrang(v), sama = GAMES.find(g => kunciOrang(g.creator) === k);
+  e.target.value = sama && k ? sama.creator : v;
+});
+
+/* ================= BANNER LAMAN UTAMA ================= */
+const Banner = { idx: 0, n: 0, t: null, jeda: false };
+function renderBanner() {
+  const L = bacaBanner(SETTINGS.banner), sec = $('bannerUtama');
+  clearInterval(Banner.t); sec.hidden = !L.length;
+  if (!L.length) return;
+  Banner.n = L.length; Banner.idx = 0;
+  $('bannerJalur').innerHTML = L.map(htmlBanner).join('');
+  $('bannerJalur').scrollLeft = 0;
+  $('bannerTitik').innerHTML = L.length > 1 ? L.map((b, i) => `<button type="button" data-act="banner-ke" data-v="${i}" aria-label="Banner ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('') : '';
+  if (L.length > 1) Banner.t = setInterval(() => { if (!Banner.jeda && !document.hidden) keBanner((Banner.idx + 1) % Banner.n); }, 7000);
+}
+function keBanner(i) { const j = $('bannerJalur'); j.scrollTo({ left: i * j.clientWidth, behavior: 'smooth' }); }
+$('bannerJalur').addEventListener('scroll', () => {
+  const j = $('bannerJalur'), i = Math.round(j.scrollLeft / Math.max(1, j.clientWidth));
+  if (i === Banner.idx) return;
+  Banner.idx = i;
+  document.querySelectorAll('#bannerTitik button').forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+}, { passive: true });
+['pointerenter', 'focusin', 'touchstart'].forEach(ev => $('bannerUtama').addEventListener(ev, () => { Banner.jeda = true; }, { passive: true }));
+['pointerleave', 'focusout'].forEach(ev => $('bannerUtama').addEventListener(ev, () => { Banner.jeda = false; }));
+$('bannerUtama').addEventListener('touchend', () => setTimeout(() => { Banner.jeda = false; }, 5000), { passive: true });
+
+/* ================= AJAKAN PASANG APLIKASI (pop up) ================= */
+const PopupPasang = {
+  siap: false, sudah: false,
+  ios: () => { const ua = navigator.userAgent; return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); },
+  cek() {
+    if (!this.siap || this.sudah || sudahTerpasang() || window.top !== window) return;
+    if (Date.now() - (Number(baca('yukmain_pasang_nanti', 0)) || 0) < 7 * 864e5) return;
+    const ios = this.ios();
+    if (!promptPasang && !ios) return;                        // browser tidak bisa memasang (mis. Firefox laptop)
+    if (document.querySelector('.overlay.buka') || (typeof Panggung !== 'undefined' && Panggung.terbuka) || $('pemuat')) { setTimeout(() => this.cek(), 15000); return; }
+    this.sudah = true;
+    if (ios && !promptPasang) {
+      $('popupPasangTeks').textContent = 'Di Safari: ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih "Tambah ke Layar Utama".';
+      $('popupPasangOk').textContent = '📖 Lihat caranya';
+    }
+    $('popupPasang').hidden = false;
+    requestAnimationFrame(() => $('popupPasang').classList.add('tampil'));
+  },
+  tutup(nanti) {
+    if (nanti) simpan('yukmain_pasang_nanti', Date.now());
+    const p = $('popupPasang'); p.classList.remove('tampil'); setTimeout(() => { p.hidden = true; }, 300);
+  }
+};
+setTimeout(() => { PopupPasang.siap = true; PopupPasang.cek(); }, 25000);
+addEventListener('beforeinstallprompt', () => setTimeout(() => PopupPasang.cek(), 50));
+addEventListener('appinstalled', () => PopupPasang.tutup(false));
 
 /* ================= RIWAYAT: tombol "Kembali" di HP menutup jendela, bukan keluar portal ================= */
 let lapisRiwayat = 0, abaikanPop = 0;
@@ -845,7 +981,11 @@ document.addEventListener('click', e => {
     case 'lagi': tampil[v] += CONFIG.PER_HALAMAN; renderGrid(); break;
     case 'geser': tampilSorotan(sorotanIdx + Number(v)); mulaiOtoSorotan(); break;
     case 'ke-slide': tampilSorotan(Number(v)); mulaiOtoSorotan(); break;
-    case 'ajukan': SoundEffects.klik(); bukaModal('modalAjukan'); break;
+    case 'ajukan': SoundEffects.klik(); bukaAjukan(); break;
+    case 'akun-keluar': keluarAkun(); break;
+    case 'banner-ke': keBanner(Number(v)); break;
+    case 'popup-pasang': PopupPasang.tutup(false); if (promptPasang) pasangAplikasi(); else pasangDariFooter(); break;
+    case 'popup-nanti': PopupPasang.tutup(true); break;
     case 'pengembang': e.preventDefault(); SoundEffects.klik(); bukaModal('modalPengembang'); break;
     case 'apresiasi': SoundEffects.klik(); bukaModal('modalApresiasi'); break;
     case 'hakcipta': SoundEffects.klik(); bukaModal('modalHakCipta'); break;

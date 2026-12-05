@@ -12,11 +12,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=26">
-  <link rel="stylesheet" href="../assets/css/dasbor.css?v=26">
-  <script src="../assets/js/config.js?v=26" defer></script>
-  <script src="../assets/js/inti.js?v=26" defer></script>
-  <script src="../assets/js/dasbor.js?v=26" defer></script>
+  <link rel="stylesheet" href="../assets/css/style.css?v=27">
+  <link rel="stylesheet" href="../assets/css/dasbor.css?v=27">
+  <script src="../assets/js/config.js?v=27" defer></script>
+  <script src="../assets/js/inti.js?v=27" defer></script>
+  <script src="../assets/js/dasbor.js?v=27" defer></script>
 </head>
 <body class="dasbor">
 
@@ -28,9 +28,15 @@
         <h1>Dasbor Admin</h1>
         <p class="catatan">Masuk untuk mengelola game, ajuan, galeri, dan pengaturan portal.</p>
       </div>
-      <div class="field"><label for="inputSandi">Kata sandi admin</label><input type="password" id="inputSandi" required autocomplete="current-password"></div>
+      <div class="field"><label for="inputUser">Nama pengguna</label><input type="text" id="inputUser" required autocomplete="username" autocapitalize="none" spellcheck="false" value="admin"></div>
+      <div class="field"><label for="inputSandi">Kata sandi</label><input type="password" id="inputSandi" required autocomplete="current-password"></div>
       <label class="cek"><input type="checkbox" id="ingatSaya"><span>Ingat di perangkat ini. Jangan dicentang di komputer umum / sekolah.</span></label>
       <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Masuk</button>
+      <div class="d-login-google" id="loginGoogleAdmin" hidden>
+        <span class="d-atau">atau</span>
+        <div id="tombolGoogleAdmin" class="tombol-google"></div>
+        <small class="catatan">Hanya akun Google yang terdaftar sebagai admin.</small>
+      </div>
       <a class="d-kembali" href="../">← Kembali ke portal</a>
     </form>
   </main>
@@ -154,6 +160,39 @@
         </section>
 
         <section class="d-bagian" id="b-tampilan" hidden>
+          <div class="d-kartu" id="kartuBanner">
+            <div class="d-kartu-kepala"><h3>🖼️ Banner laman utama <small>tampil di bawah bagian pencarian, bergantian bila lebih dari satu</small></h3><button type="button" class="btn btn-sm btn-primary" data-act="banner-baru">➕ Buat banner</button></div>
+            <div id="daftarBanner"></div>
+            <form class="d-banner-editor" id="formBanner" hidden>
+              <div class="d-banner-kolom">
+                <div class="field"><label for="bnLabel">Label kecil</label><input type="text" id="bnLabel" maxlength="30" placeholder="Contoh: BARU!"></div>
+                <div class="field"><label for="bnJudul">Judul *</label><input type="text" id="bnJudul" maxlength="80" placeholder="Contoh: Lomba Game Edukasi 2027"></div>
+                <div class="field"><label for="bnTeks">Teks singkat</label><textarea id="bnTeks" rows="2" maxlength="200" placeholder="Satu-dua kalimat ajakan"></textarea></div>
+                <div class="grid-2">
+                  <div class="field"><label for="bnTombol">Teks tombol</label><input type="text" id="bnTombol" maxlength="30" placeholder="Daftar sekarang"></div>
+                  <div class="field"><label for="bnLink">Link tombol</label><input type="text" id="bnLink" placeholder="https://… atau #koleksi"></div>
+                </div>
+                <div class="field"><span class="label">Gambar (opsional)</span>
+                  <div class="d-banner-gambar"><input type="url" id="bnGambar" placeholder="https://… link gambar" aria-label="Link gambar banner"><label class="btn btn-sm btn-ghost">📁 Unggah<input type="file" id="bnFile" accept="image/*" hidden></label></div>
+                </div>
+                <div class="field"><span class="label">Warna</span><div class="d-tema-pilih" id="bnTema"></div></div>
+                <div class="field"><span class="label">Tata letak</span>
+                  <div class="pilih-sumber" role="group" aria-label="Tata letak banner"><button type="button" data-act="bn-tata" data-v="samping" aria-pressed="true">▭▫ Teks + gambar</button><button type="button" data-act="bn-tata" data-v="penuh" aria-pressed="false">🖼️ Gambar penuh</button></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="bnMulai">Tampil mulai</label><input type="date" id="bnMulai"></div>
+                  <div class="field"><label for="bnSampai">Sampai</label><input type="date" id="bnSampai"></div>
+                </div>
+                <label class="cek"><input type="checkbox" id="bnAktif" checked><span>Aktif (tampil di portal)</span></label>
+              </div>
+              <div class="d-banner-pratinjau">
+                <span class="label">Pratinjau</span>
+                <div class="d-pratinjau-layar"><div class="banner-jalur" id="bnPratinjau"></div></div>
+                <div class="pilih-sumber" role="group" aria-label="Ukuran pratinjau"><button type="button" data-act="bn-layar" data-v="laptop" aria-pressed="true">💻 Laptop</button><button type="button" data-act="bn-layar" data-v="hp" aria-pressed="false">📱 HP</button></div>
+                <div class="d-tombol-baris" style="margin-top:14px"><button type="submit" class="btn btn-primary" id="btnSimpanBanner">Simpan banner</button><button type="button" class="btn btn-ghost" data-act="banner-batal">Batal</button></div>
+              </div>
+            </form>
+          </div>
           <div class="d-dua">
             <div class="d-kartu">
               <h3>⭐ Sorotan di banner atas</h3>
@@ -276,6 +315,12 @@
   <datalist id="listKreator"></datalist>
   <datalist id="listSekolah"></datalist>
 
+  <div class="d-dialog" id="dialogUmum" hidden>
+    <div class="d-dialog-kotak" role="dialog" aria-modal="true" aria-labelledby="dialogJudul">
+      <header><h3 id="dialogJudul"></h3><button type="button" class="icon-btn" data-act="tutup-dialog" aria-label="Tutup"><span data-ic="x"></span></button></header>
+      <div class="d-dialog-isi" id="dialogIsi"></div>
+    </div>
+  </div>
   <div class="d-zoom" id="zoomFoto" hidden data-act="tutup-zoom"><img id="zoomGambar" alt=""></div>
   <div class="toast-box" id="wadahToast" role="status" aria-live="polite"></div>
   <noscript><p style="padding:16px;text-align:center">Aktifkan JavaScript untuk memakai dasbor admin.</p></noscript>

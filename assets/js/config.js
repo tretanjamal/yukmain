@@ -58,5 +58,10 @@ const CONFIG = {
   SUARA_SAMBUTAN: true,
 
   // Layanan pembuat QR kode (gambar). Bisa diganti layanan lain yang menerima ?data=
-  QR_API: 'https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=0&data='
+  QR_API: 'https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=0&data=',
+
+  // Login dengan akun Google (kontributor & admin). Tempel "Client ID" dari Google Cloud Console
+  // (…apps.googleusercontent.com), lalu isi juga GOOGLE_CLIENT_ID yang sama di Script Properties Apps Script.
+  // Kosong = login Google mati: ajuan karya tetap tanpa login, admin masuk dengan nama pengguna & sandi.
+  GOOGLE_CLIENT_ID: ''
 };

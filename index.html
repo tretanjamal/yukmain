@@ -58,12 +58,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=26">
+  <link rel="stylesheet" href="assets/css/style.css?v=27">
 
-  <script src="assets/js/config.js?v=26" defer></script>
-  <script src="assets/js/inti.js?v=26" defer></script>
-  <script src="assets/js/app.js?v=26" defer></script>
-  <script src="assets/js/fitur.js?v=26" defer></script>
+  <script src="assets/js/config.js?v=27" defer></script>
+  <script src="assets/js/inti.js?v=27" defer></script>
+  <script src="assets/js/app.js?v=27" defer></script>
+  <script src="assets/js/fitur.js?v=27" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -140,6 +140,10 @@
           <div><b id="statJumlahGame">–</b><small>Karya tersedia</small></div>
           <div><b id="statTotalKlikGame">–</b><small>Kali dimainkan</small></div>
           <div><b id="statTotalPengunjung">–</b><small>Kunjungan</small></div>
+          <button type="button" class="hero-dev" data-act="pengembang" aria-label="Tentang pengembang Yuk Main">
+            <span class="hero-dev-foto"><img id="heroDevFoto" alt="" hidden><span id="heroDevInisial">TJ</span></span>
+            <span class="hero-dev-teks"><b>Pengembang</b><small id="heroDevNama">Kenali pembuatnya</small></span>
+          </button>
         </div>
       </div>
       <div class="hero-kanan">
@@ -148,6 +152,12 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- Banner laman utama (dibuat di Dasbor admin > Tampilan) -->
+  <section class="wrap banner-utama" id="bannerUtama" aria-roledescription="carousel" aria-label="Info terbaru" hidden>
+    <div class="banner-jalur" id="bannerJalur"></div>
+    <div class="banner-titik" id="bannerTitik"></div>
   </section>
 
   <!-- Program unggulan (diatur dari Panel Admin > Pengaturan) -->
@@ -342,6 +352,15 @@
     </div>
   </div>
 
+  <!-- Ajakan pasang aplikasi (muncul sekali; "Nanti saja" = tidak muncul lagi 7 hari) -->
+  <div class="popup-pasang" id="popupPasang" role="dialog" aria-labelledby="popupPasangJudul" hidden>
+    <img class="popup-pasang-ikon" src="assets/img/icon-192.png" alt="" width="60" height="60">
+    <div class="popup-pasang-isi">
+      <b id="popupPasangJudul">Pasang aplikasi Yuk Main</b>
+      <p id="popupPasangTeks">Buka lebih cepat langsung dari layar utama. Gratis, ringan, tanpa Play Store.</p>
+      <div class="popup-pasang-tombol"><button type="button" class="btn btn-primary btn-sm" data-act="popup-pasang" id="popupPasangOk">📲 Pasang sekarang</button><button type="button" class="btn btn-ghost btn-sm" data-act="popup-nanti">Nanti saja</button></div>
+    </div>
+  </div>
   <div class="toast-box" id="wadahToast" role="status" aria-live="polite"></div>
 
   <!-- ================= MODAL: DETAIL GAME ================= -->
@@ -537,7 +556,15 @@
       <div class="handle"></div>
       <div class="modal-head"><h3 id="ajukanJudulModal">🚀 Ajukan Karya</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
       <form id="formAjukanKarya" class="modal-body form">
-        <p class="info-box info-primer">Karya <b>tidak langsung tampil</b>. Admin meninjau dulu, lalu mengabari lewat kontak yang Anda isi. Kontak tidak ditampilkan di website.</p>
+        <div class="ajukan-masuk" id="ajukanMasuk" hidden>
+          <span class="ajukan-masuk-ikon" aria-hidden="true">👋</span>
+          <h4>Masuk dulu dengan akun Google</h4>
+          <p>Supaya nama dan sekolah Anda tercatat rapi (tidak dobel), dan kabar peninjauan langsung masuk ke email Anda.</p>
+          <div id="tombolGoogleKontributor" class="tombol-google"></div>
+          <small>Kami hanya memakai nama &amp; alamat email akun Google Anda. Tidak ada yang diposting atas nama Anda.</small>
+        </div>
+        <div class="ajukan-akun" id="ajukanAkun" hidden></div>
+        <p class="info-box info-primer" id="ajukanInfo">Karya <b>tidak langsung tampil</b>. Admin meninjau dulu, lalu mengabari lewat kontak yang Anda isi. Kontak tidak ditampilkan di website.</p>
         <div class="field"><label for="ajukanJudul">Judul karya *</label><input type="text" id="ajukanJudul" required maxlength="80" placeholder="Contoh: Kuis Cerdas Satuan Panjang"></div>
         <div class="grid-2">
           <div class="field"><label for="ajukanKategori">Kategori *</label><select id="ajukanKategori" required><option>Gim Edukasi</option><option>MPI</option><option>Lab Maya</option></select></div>
@@ -545,10 +572,10 @@
         </div>
         <div class="field"><label for="ajukanMapel">Mata pelajaran *</label><input type="text" id="ajukanMapel" required maxlength="40" placeholder="Contoh: IPAS / Matematika" list="listRekomendasiMapel"></div>
         <div class="grid-2">
-          <div class="field"><label for="ajukanCreator">Nama pembuat *</label><input type="text" id="ajukanCreator" required maxlength="60" placeholder="Nama lengkap & gelar" autocomplete="name"></div>
-          <div class="field"><label for="ajukanSekolah">Sekolah / instansi *</label><input type="text" id="ajukanSekolah" required maxlength="80" placeholder="Contoh: SMPN 2 Robatal" autocomplete="organization"></div>
+          <div class="field"><label for="ajukanCreator">Nama pembuat *</label><input type="text" id="ajukanCreator" required maxlength="60" placeholder="Nama lengkap & gelar" autocomplete="name"><small id="ajukanCreatorCatatan" hidden></small></div>
+          <div class="field"><label for="ajukanSekolah">Sekolah / instansi *</label><input type="text" id="ajukanSekolah" required maxlength="80" placeholder="Contoh: SMPN 2 Robatal" autocomplete="organization" list="listSekolahPortal"></div>
         </div>
-        <div class="field"><label for="ajukanKontak">WhatsApp atau email *</label><input type="text" id="ajukanKontak" required maxlength="80" placeholder="Untuk mengabari hasil peninjauan"></div>
+        <div class="field" id="ajukanKontakField"><label for="ajukanKontak" id="ajukanKontakLabel">WhatsApp atau email *</label><input type="text" id="ajukanKontak" required maxlength="80" placeholder="Untuk mengabari hasil peninjauan"></div>
         <div class="field"><label for="ajukanUrl">Link game *</label><input type="url" id="ajukanUrl" required placeholder="https://wordwall.net/… atau link web game"><small>Pastikan link bisa dibuka siapa saja tanpa login.</small></div>
         <div class="field">
           <span class="label">Gambar sampul (opsional · rasio 16:9, disarankan 1280×720)</span>
@@ -567,6 +594,7 @@
       </form>
     </div>
   </div>
+  <datalist id="listSekolahPortal"></datalist>
   <datalist id="listRekomendasiMapel"><option value="Matematika"><option value="IPAS"><option value="IPA"><option value="IPS"><option value="Bahasa Indonesia"><option value="Bahasa Inggris"><option value="Bahasa Daerah"><option value="Pendidikan Pancasila"><option value="PAI"><option value="PJOK"><option value="Seni Rupa"><option value="Seni Musik"><option value="Informatika"><option value="Koding dan KA"></datalist>
 
   <!-- MODAL: MENU (HP / tablet) -->
