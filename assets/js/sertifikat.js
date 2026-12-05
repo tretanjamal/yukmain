@@ -44,6 +44,7 @@ async function mulaiSertifikat() {
         <p class="atas">yang telah ditinjau dan tayang di portal game edukasi Yuk Main (yukmain.id)${g.waktu ? ' sejak ' + esc(tglPanjang(g.waktu)) : ''},
           dan telah dimainkan <b>${fmt(g.clicks)} kali</b> per ${esc(tglPanjang(Date.now()))}.</p>
         <div class="kaki">
+          <div class="qr-verif" id="qrVerif" title="Pindai untuk memeriksa keaslian"></div>
           <div class="nomor">No. <b>${esc(nomor)}</b><br>Periksa keaslian: <b>${esc(verifikasi.replace(/^https?:\/\//, ''))}</b>${slug ? `<br>Karya: <b>${esc((situs + '/' + slug + '/').replace(/^https?:\/\//, ''))}</b>` : ''}</div>
           <div class="ttd">
             <p class="tgl">${esc(tglPanjang(Date.now()))}</p>
@@ -53,6 +54,7 @@ async function mulaiSertifikat() {
         </div>
       </div>
     </article>`;
+  muatQR().then(() => { $('qrVerif').innerHTML = svgQR(verifikasi, 'Kode QR pemeriksaan keaslian sertifikat'); }).catch(() => { $('qrVerif').remove(); });
   $('btnCetak').hidden = false; $('petunjuk').hidden = false;
   $('btnCetak').addEventListener('click', () => window.print());
 }

@@ -422,12 +422,31 @@ function bukaTutorialVideo(id) {
   $('wadahIframeVideo').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1&rel=0" title="Video tutorial ${esc(g.judul)}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>`;
   bukaModal('modalVideo');
 }
+let qrAktif = null;
 function bukaQRLink(link, nama, teksLink) {
-  const img = $('qrImg');
-  img.onerror = () => tampilkanToast('QR kode butuh koneksi internet.');
-  img.src = CONFIG.QR_API + encodeURIComponent(link);
-  $('qrNamaGame').textContent = nama; $('qrLink').textContent = teksLink || link.replace(/^https?:\/\//, '');
+  const wadah = $('qrGambar'), teks = teksLink || link.replace(/^https?:\/\//, '');
+  qrAktif = { link: link, nama: nama, teks: teks };
+  wadah.innerHTML = '<span class="qr-muat">Membuat kode QR…</span>';
+  $('qrNamaGame').textContent = nama; $('qrLink').textContent = teks;
   bukaModal('modalQR');
+  muatQR().then(() => {
+    if (!qrAktif || qrAktif.link !== link) return;
+    wadah.innerHTML = svgQR(link, 'Kode QR ' + nama);
+  }).catch(() => { wadah.innerHTML = '<span class="qr-muat">⚠️ Kode QR gagal dibuat. Periksa koneksi lalu coba lagi.</span>'; });
+}
+function unduhQR() {
+  if (!qrAktif || typeof qrcode !== 'function') return;
+  const a = document.createElement('a');
+  a.href = pngQR(qrAktif.link, qrAktif.nama, qrAktif.teks);
+  a.download = 'QR ' + String(qrAktif.nama).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) + '.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  tampilkanToast('⬇️ Gambar QR diunduh. Bisa dicetak atau ditempel di slide.');
+}
+function layarPenuhQR() {
+  const kotak = $('modalQR').querySelector('.qr-box');
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  if (kotak.requestFullscreen) { const p = kotak.requestFullscreen(); if (p && p.catch) p.catch(() => kotak.classList.toggle('qr-besar')); }
+  else kotak.classList.toggle('qr-besar');
 }
 function bukaQR(id) { const g = cariGame(id); if (g) bukaQRLink(linkGame(id), g.judul); }
 function bagikanWA(id) {
@@ -890,6 +909,8 @@ document.addEventListener('click', e => {
     case 'fav': toggleFav(id); break;
     case 'video': bukaTutorialVideo(id); break;
     case 'qr': bukaQR(id); break;
+    case 'qr-unduh': unduhQR(); break;
+    case 'qr-layar': layarPenuhQR(); break;
     case 'wa': bagikanWA(id); break;
     case 'salin': salinLink(id); break;
     case 'share': bagikanNative(id); break;

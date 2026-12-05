@@ -58,12 +58,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=35">
+  <link rel="stylesheet" href="assets/css/style.css?v=36">
 
-  <script src="assets/js/config.js?v=35" defer></script>
-  <script src="assets/js/inti.js?v=35" defer></script>
-  <script src="assets/js/app.js?v=35" defer></script>
-  <script src="assets/js/fitur.js?v=35" defer></script>
+  <script src="assets/js/config.js?v=36" defer></script>
+  <script src="assets/js/inti.js?v=36" defer></script>
+  <script src="assets/js/app.js?v=36" defer></script>
+  <script src="assets/js/fitur.js?v=36" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -434,10 +434,11 @@
       <div class="handle"></div>
       <div class="modal-head"><h3 id="qrJudul">📱 Pindai untuk bermain</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
       <div class="modal-body qr-box">
-        <img id="qrImg" alt="QR kode tautan game" width="300" height="300">
+        <div class="qr-gambar" id="qrGambar"></div>
         <b id="qrNamaGame"></b>
         <span class="qr-link" id="qrLink"></span>
-        <p class="catatan">Tampilkan di layar kelas. Siswa memindai dengan kamera HP untuk langsung membuka game.</p>
+        <div class="qr-aksi"><button class="btn btn-ghost btn-sm" data-act="qr-unduh"><span aria-hidden="true">⬇️</span> Unduh gambar</button><button class="btn btn-ghost btn-sm" data-act="qr-layar"><span aria-hidden="true">⛶</span> Layar penuh</button></div>
+             <p class="catatan">Tampilkan di layar kelas. Siswa memindai dengan kamera HP untuk langsung membuka game.</p>
       </div>
     </div>
   </div>

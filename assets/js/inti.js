@@ -328,3 +328,39 @@ function sampulCadangan(id) {
 }
 const sampul = g => { const u = amanUrl(g.thumbnail); return u && u.indexOf('data:') !== 0 ? u : sampulCadangan(g.id); };
 const imgErrG = id => `data-g="${esc(id)}" onerror="this.onerror=null;this.src=sampulCadangan(this.dataset.g)"`;
+
+/* ---------- kode QR: dibuat langsung di perangkat (pustaka qrcode-generator, MIT), dimuat hanya saat dibutuhkan ---------- */
+const ASAL_ASET = ((document.currentScript && document.currentScript.src) || '').replace(/js\/inti\.js.*$/, '');
+let janjiQR = null;
+function muatQR() {
+  if (typeof qrcode === 'function') return Promise.resolve();
+  if (!janjiQR) janjiQR = new Promise((ok, gagal) => {
+    const s = document.createElement('script');
+    s.src = ASAL_ASET + 'js/vendor/qrcode.js?v=1';
+    s.onload = ok; s.onerror = () => { janjiQR = null; s.remove(); gagal(new Error('Pustaka QR gagal dimuat')); };
+    document.head.appendChild(s);
+  });
+  return janjiQR;
+}
+function petaQR(teks) {
+  if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const q = qrcode(0, 'M'); q.addData(String(teks), 'Byte'); q.make(); return q;
+}
+/* SVG tajam di ukuran berapa pun (layar kelas/cetak); tepi putih 4 modul sesuai standar */
+function svgQR(teks, label) {
+  const q = petaQR(teks), n = q.getModuleCount(), m = 4, w = n + m * 2; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + w + '" shape-rendering="crispEdges" role="img" aria-label="' + esc(label || 'Kode QR') + '"><rect width="' + w + '" height="' + w + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+/* Gambar PNG untuk diunduh: QR + nama + alamat di bawahnya */
+function pngQR(teks, judul, keterangan) {
+  const q = petaQR(teks), n = q.getModuleCount(), m = 4, sel = Math.max(8, Math.floor(880 / (n + m * 2))), sisi = (n + m * 2) * sel;
+  const bawah = judul || keterangan ? 150 : 0, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = sisi; c.height = sisi + bawah;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + m) * sel, (r + m) * sel, sel, sel);
+  x.textAlign = 'center';
+  if (judul) { x.font = 'bold 44px Segoe UI, Roboto, Arial, sans-serif'; x.fillStyle = '#1E1B4B'; let t = String(judul); while (t.length > 3 && x.measureText(t).width > sisi - 60) t = t.slice(0, -2) + '…'; x.fillText(t, sisi / 2, sisi + 40); }
+  if (keterangan) { x.font = '30px Segoe UI, Roboto, Arial, sans-serif'; x.fillStyle = '#4F46E5'; let t = String(keterangan); while (t.length > 3 && x.measureText(t).width > sisi - 60) t = t.slice(0, -2) + '…'; x.fillText(t, sisi / 2, sisi + 100); }
+  return c.toDataURL('image/png');
+}
