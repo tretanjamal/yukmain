@@ -4,7 +4,7 @@
   <script>
     (function(){var h=document.documentElement;
       try{var t=localStorage.getItem('eduplay_tema')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');h.setAttribute('data-tema',t);if(localStorage.getItem('eduplay_kelas')==='1')h.classList.add('mode-kelas')}catch(e){}
-      // Layar memuat & sambutan tampil setiap halaman dibuka (atur di config.js → PEMUAT); dilewati untuk pintu admin (#pintu)
+      // Layar memuat & sambutan tampil setiap halaman dibuka (atur di config.js → PEMUAT); dilewati untuk pintu admin (#pintu → laman admin/)
       // Mesin pencari (Googlebot dll.) dan alat uji kecepatan langsung melihat isi halaman, tanpa layar sambutan
       if(/#pintu/i.test(location.hash)||/bot|crawl|spider|slurp|lighthouse|inspectiontool|pagespeed/i.test(navigator.userAgent))h.classList.add('tanpa-pemuat');else h.classList.add('kunci-gulir');
       // Pengaman: bila skrip gagal dimuat, layar sambutan tidak boleh mengunci halaman
@@ -58,12 +58,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=23">
+  <link rel="stylesheet" href="assets/css/style.css?v=25">
 
-  <script src="assets/js/config.js?v=23" defer></script>
-  <script src="assets/js/app.js?v=23" defer></script>
-  <script src="assets/js/fitur.js?v=23" defer></script>
-  <script src="assets/js/admin.js?v=23" defer></script>
+  <script src="assets/js/config.js?v=25" defer></script>
+  <script src="assets/js/inti.js?v=25" defer></script>
+  <script src="assets/js/app.js?v=25" defer></script>
+  <script src="assets/js/fitur.js?v=25" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -743,133 +743,6 @@
           <button class="btn btn-ghost" data-act="kejutan-detail">Detail</button>
           <button class="btn btn-ghost" data-act="kejutan-lagi">🎲 Acak lagi</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: LOGIN ADMIN -->
-  <div class="overlay" id="modalLogin" role="dialog" aria-modal="true" aria-labelledby="loginJudul">
-    <div class="modal modal-sm">
-      <div class="handle"></div>
-      <div class="modal-head"><h3 id="loginJudul">🔒 Verifikasi Admin</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
-      <form id="formLogin" class="modal-body form">
-        <div class="field"><label for="inputSandi">Kata sandi</label><input type="password" id="inputSandi" required autocomplete="current-password"></div>
-        <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Buka Panel Admin</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: PANEL ADMIN -->
-  <div class="overlay" id="modalAdmin" role="dialog" aria-modal="true" aria-labelledby="adminJudul">
-    <div class="modal modal-lg">
-      <div class="handle"></div>
-      <div class="modal-head"><h3 id="adminJudul">🛠️ Panel Kelola Portal</h3><div style="display:flex;gap:6px;align-items:center"><button class="btn btn-sm btn-ghost" data-act="admin-keluar">Keluar</button><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div></div>
-      <div class="modal-body">
-        <div class="admin-tab" role="tablist">
-          <button id="tabBtnForm" class="aktif" data-act="admin-tab" data-v="form">✏️ Tambah / Edit</button>
-          <button id="tabBtnKelola" data-act="admin-tab" data-v="kelola">📋 Daftar Game <span id="adminBadgeAjuan"></span></button>
-          <button id="tabBtnGaleri" data-act="admin-tab" data-v="galeri">📸 Galeri</button>
-          <button id="tabBtnKomentar" data-act="admin-tab" data-v="komentar">💬 Pesan</button>
-          <button id="tabBtnSetelan" data-act="admin-tab" data-v="setelan">⚙️ Pengaturan</button>
-        </div>
-
-        <!-- Tab: tambah / edit game -->
-        <form id="formGameAdmin" class="form">
-          <input type="hidden" id="editGameId">
-          <div class="field"><label for="inJudul">Judul *</label><input type="text" id="inJudul" required></div>
-          <div class="grid-2">
-            <div class="field"><label for="inKategori">Kategori *</label><select id="inKategori" required><option>Gim Edukasi</option><option>MPI</option><option>Lab Maya</option></select></div>
-            <div class="field"><label for="inSumber">Bagian portal *</label><select id="inSumber"><option value="kurator">⭐ Pilihan Kurator</option><option value="kontributor">🌱 Karya Kontributor</option></select></div>
-            <div class="field"><label for="inFase">Jenjang / fase *</label><select id="inFase" required class="pilih-fase"></select></div>
-            <div class="field"><label for="inMapel">Mata pelajaran *</label><input type="text" id="inMapel" required list="listRekomendasiMapel"></div>
-            <div class="field"><label for="inCreator">Pembuat *</label><input type="text" id="inCreator" required></div>
-            <div class="field"><label for="inSekolah">Sekolah / instansi *</label><input type="text" id="inSekolah" required></div>
-          </div>
-          <div class="field"><label for="inUrl">Link game *</label><input type="url" id="inUrl" required></div>
-          <div class="grid-2">
-            <div class="field"><label for="inThumb">Link gambar sampul (kosong = otomatis)</label><input type="url" id="inThumb" placeholder="https://…"></div>
-            <div class="field"><label for="inThumbFile">… atau unggah gambar (16:9)</label><input type="file" id="inThumbFile" accept="image/*"></div>
-          </div>
-          <img id="inThumbPreview" class="pratinjau" alt="Pratinjau sampul" hidden>
-          <div class="field"><label for="inVideo">Link video YouTube</label><input type="url" id="inVideo"></div>
-          <div class="field"><label for="inTujuan">Tujuan pembelajaran</label><textarea id="inTujuan" rows="2"></textarea></div>
-          <div class="field"><label for="inDeskripsi">Deskripsi</label><textarea id="inDeskripsi" rows="2"></textarea></div>
-          <label class="cek"><input type="checkbox" id="inSorotan"><span>Jadikan sorotan di banner atas (boleh lebih dari satu)</span></label>
-          <label class="cek"><input type="checkbox" id="inSembunyi"><span>Sembunyikan (draft / belum disetujui)</span></label>
-          <div style="display:flex;gap:10px;margin-top:6px"><button type="submit" class="btn btn-primary" style="flex:1" id="btnSimpanGame">Simpan Game</button><button type="button" class="btn btn-ghost" data-act="admin-reset">Reset</button></div>
-        </form>
-
-        <!-- Tab: daftar game -->
-        <div id="panelDaftarAdmin" hidden>
-          <div class="admin-bar">
-            <input type="search" class="input" id="adminCari" placeholder="Cari judul, pembuat, sekolah…" aria-label="Cari di daftar game">
-            <button class="btn btn-soft btn-sm" data-act="backup">⬇ Unduh cadangan (JSON)</button>
-          </div>
-          <div id="hasilSetuju"></div>
-          <div id="listGameAdmin"></div>
-        </div>
-
-        <!-- Tab: galeri -->
-        <div id="panelGaleriAdmin" hidden>
-          <div id="galeriMenunggu"></div>
-          <form id="formTambahGaleri" class="form panel" style="margin-bottom:16px;box-shadow:none">
-            <h4>➕ Tambah dokumentasi</h4>
-            <div class="field"><label for="inGaleriJudul">Judul *</label><input type="text" id="inGaleriJudul" required></div>
-            <div class="grid-2">
-              <div class="field"><label for="inGaleriFile">📁 Unggah dari perangkat</label><input type="file" id="inGaleriFile" accept="image/*"></div>
-              <div class="field"><label for="inGaleriUrl">🔗 Atau link gambar</label><input type="url" id="inGaleriUrl"></div>
-            </div>
-            <img id="imgGaleriPreview" class="pratinjau" alt="Pratinjau" hidden>
-            <div class="field"><label for="inGaleriDeskripsi">Deskripsi</label><input type="text" id="inGaleriDeskripsi"></div>
-            <button type="submit" class="btn btn-primary" id="btnSimpanGaleri">Simpan ke Galeri</button>
-          </form>
-          <h4 style="margin-bottom:10px">Foto di galeri</h4>
-          <div id="listGaleriAdmin"></div>
-        </div>
-
-        <!-- Tab: moderasi pesan -->
-        <div id="panelKomentarAdmin" hidden>
-          <p class="catatan" style="margin-bottom:12px">Hapus pesan yang tidak pantas. Menghapus pesan utama ikut menghapus balasannya.</p>
-          <div id="listKomentarAdmin"></div>
-        </div>
-
-        <!-- Tab: pengaturan portal -->
-        <form id="formPengaturan" class="form" hidden>
-          <div class="field"><label for="set_pengumuman">📢 Pengumuman di atas halaman</label><textarea id="set_pengumuman" rows="2" maxlength="300" placeholder="Kosongkan untuk menyembunyikan"></textarea></div>
-          <div class="grid-2">
-            <div class="field"><label for="set_nama_pengembang">Nama pengembang</label><input type="text" id="set_nama_pengembang" maxlength="80"></div>
-            <div class="field"><label for="set_foto_pengembang">Link foto pengembang</label><input type="url" id="set_foto_pengembang"></div>
-          </div>
-          <div class="field"><label for="set_peran_pengembang">Peran / jabatan (label di bawah nama)</label><input type="text" id="set_peran_pengembang" maxlength="60" placeholder="Guru · Kreator Game Edukasi"></div>
-          <div class="field"><label for="set_bio_pengembang">Bio singkat</label><textarea id="set_bio_pengembang" rows="2" maxlength="400"></textarea></div>
-          <div class="grid-2">
-            <div class="field"><label for="set_link_saweria">Link apresiasi (Saweria/Trakteer)</label><input type="url" id="set_link_saweria"></div>
-            <div class="field"><label for="set_sosmed_instagram">Instagram</label><input type="url" id="set_sosmed_instagram"></div>
-            <div class="field"><label for="set_sosmed_youtube">YouTube</label><input type="url" id="set_sosmed_youtube"></div>
-            <div class="field"><label for="set_sosmed_portofolio">Portofolio / website</label><input type="url" id="set_sosmed_portofolio"></div>
-            <div class="field"><label for="set_wa_admin">Nomor WhatsApp admin (tampil publik)</label><input type="tel" id="set_wa_admin" placeholder="08xxxxxxxxxx"></div>
-            <div class="field"><label for="set_qris_gambar">Link gambar QRIS apresiasi</label><input type="url" id="set_qris_gambar" placeholder="https://…"></div>
-          </div>
-          <h4 style="margin-top:8px">🏅 Hak cipta &amp; karya (opsional, tombolnya muncul bila diisi)</h4>
-          <div class="grid-2">
-            <div class="field"><label for="set_hakcipta_gambar">Link gambar sertifikat</label><input type="url" id="set_hakcipta_gambar" placeholder="https://…"></div>
-            <div class="field"><label for="set_hakcipta_sejak">Berkarya sejak (tahun)</label><input type="text" id="set_hakcipta_sejak" maxlength="10" placeholder="2015"></div>
-          </div>
-          <div class="field"><label for="set_hakcipta_teks">Keterangan</label><textarea id="set_hakcipta_teks" rows="2" maxlength="400" placeholder="Contoh: Karya-karya saya tercatat sebagai Hak Cipta di DJKI…"></textarea></div>
-          <div class="field"><label for="set_hakcipta_daftar">Daftar karya (satu per baris)</label><textarea id="set_hakcipta_daftar" rows="3" maxlength="400" placeholder="Media pembelajaran interaktif&#10;Modul ajar"></textarea></div>
-          <h4 style="margin-top:8px">⭐ Kartu program unggulan (kosongkan judul untuk menyembunyikan)</h4>
-          <div class="grid-2">
-            <div class="field"><label for="set_unggulan_label">Label kecil</label><input type="text" id="set_unggulan_label" maxlength="40" placeholder="Contoh: Untuk SD"></div>
-            <div class="field"><label for="set_unggulan_judul">Judul</label><input type="text" id="set_unggulan_judul" maxlength="80" placeholder="Contoh: Latihan TKA SD"></div>
-          </div>
-          <div class="field"><label for="set_unggulan_deskripsi">Deskripsi singkat</label><textarea id="set_unggulan_deskripsi" rows="2" maxlength="300"></textarea></div>
-          <div class="grid-2">
-            <div class="field"><label for="set_unggulan_link">Link tujuan</label><input type="url" id="set_unggulan_link" placeholder="https://…"></div>
-            <div class="field"><label for="set_unggulan_tombol">Teks tombol</label><input type="text" id="set_unggulan_tombol" maxlength="30" placeholder="Mulai Latihan"></div>
-          </div>
-          <button type="submit" class="btn btn-primary" id="btnSimpanSetelan">Simpan Pengaturan</button>
-          <p class="catatan">Butuh <b>Code.gs versi baru</b>. Pengaturan lain (mis. kode iklan) tetap bisa diubah langsung di sheet “Pengaturan”.</p>
-        </form>
       </div>
     </div>
   </div>

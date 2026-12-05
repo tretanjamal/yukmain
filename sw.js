@@ -5,17 +5,17 @@
    Setiap kali mengubah CSS/JS: naikkan angka ?v= di index.html DAN
    VERSI di bawah, agar pengunjung langsung mendapat versi baru.
    ===================================================================== */
-const VERSI = 'portal-v24';
+const VERSI = 'portal-v25';
 const INTI = [
   './',
   './index.html',
   './404.html',
   './manifest.webmanifest',
-  './assets/css/style.css?v=21',
-  './assets/js/config.js?v=21',
-  './assets/js/app.js?v=21',
-  './assets/js/fitur.js?v=21',
-  './assets/js/admin.js?v=21',
+  './assets/css/style.css?v=25',
+  './assets/js/config.js?v=25',
+  './assets/js/inti.js?v=25',
+  './assets/js/app.js?v=25',
+  './assets/js/fitur.js?v=25',
   './assets/img/logo.webp',
   './assets/img/logo-tulisan.webp',
   './assets/img/icon-192.png'
@@ -41,6 +41,7 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/papan-data-sd/')) return;    // Papan Data SD selalu dari internet, jangan disimpan
   if (url.pathname.startsWith('/presentasi-mitra/')) return; // Presentasi MITRA (klip video besar) selalu dari internet, jangan disimpan
   if (url.pathname.startsWith('/cv/')) return;              // CV interaktif selalu dari internet, agar perubahan langsung tampil
+  if (url.pathname.indexOf(new URL(self.registration.scope).pathname + 'admin/') === 0) return;   // laman admin selalu dari internet
 
   // Halaman: utamakan jaringan (selalu versi terbaru), pakai salinan bila offline.
   if (req.mode === 'navigate') {

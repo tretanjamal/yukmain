@@ -520,7 +520,7 @@ function perbaruiMenu() {
 (() => {
   if (CONFIG.LINDUNGI === false) return;
   document.documentElement.classList.add('terlindungi');
-  const BEBAS = 'input, textarea, select, [contenteditable="true"], .boleh-salin, .qr-link, #modalAdmin, #modalLogin';
+  const BEBAS = 'input, textarea, select, [contenteditable="true"], .boleh-salin, .qr-link';
   const bebas = el => !!(el && el.closest && el.closest(BEBAS));
   let terakhir = 0;
   const tolak = e => {

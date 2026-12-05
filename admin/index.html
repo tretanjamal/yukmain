@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dasbor Admin — Yuk Main</title>
+  <script>
+    (function () { var h = document.documentElement; try { var t = localStorage.getItem('eduplay_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); h.setAttribute('data-tema', t); } catch (e) {} })();
+  </script>
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css?v=25">
+  <link rel="stylesheet" href="../assets/css/dasbor.css?v=25">
+  <script src="../assets/js/config.js?v=25" defer></script>
+  <script src="../assets/js/inti.js?v=25" defer></script>
+  <script src="../assets/js/dasbor.js?v=25" defer></script>
+</head>
+<body class="dasbor">
+
+  <!-- ============ LAYAR MASUK ============ -->
+  <main class="d-login" id="layarLogin" hidden>
+    <form class="d-login-kartu form" id="formLogin">
+      <img class="d-login-logo" src="../assets/img/logo-tulisan.webp" alt="Yuk Main" width="1000" height="310">
+      <div>
+        <h1>Dasbor Admin</h1>
+        <p class="catatan">Masuk untuk mengelola game, ajuan, galeri, dan pengaturan portal.</p>
+      </div>
+      <div class="field"><label for="inputSandi">Kata sandi admin</label><input type="password" id="inputSandi" required autocomplete="current-password"></div>
+      <label class="cek"><input type="checkbox" id="ingatSaya"><span>Ingat di perangkat ini. Jangan dicentang di komputer umum / sekolah.</span></label>
+      <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Masuk</button>
+      <a class="d-kembali" href="../">← Kembali ke portal</a>
+    </form>
+  </main>
+
+  <div class="d-memuat" id="layarMuat"><img src="../assets/img/logo.webp" alt="" width="56" height="56"><span>Memuat dasbor…</span></div>
+
+  <!-- ============ APLIKASI ============ -->
+  <div class="d-app" id="aplikasi" hidden>
+    <aside class="d-samping" id="menuSamping" aria-label="Menu admin">
+      <a class="d-merek" href="#beranda"><img src="../assets/img/logo.webp" alt="" width="38" height="38"><span><b>Yuk Main</b><small>Dasbor Admin</small></span></a>
+      <nav class="d-nav">
+        <a href="#beranda" data-nav="beranda" title="Beranda"><span data-ic="home"></span>Beranda</a>
+        <a href="#game" data-nav="game" title="Game"><span data-ic="grid"></span>Game<em class="d-jml" id="nGame"></em></a>
+        <a href="#ajuan" data-nav="ajuan" title="Ajuan"><span data-ic="bell"></span>Ajuan<em class="d-jml merah" id="nAjuan"></em></a>
+        <a href="#kreator" data-nav="kreator" title="Kreator & Sekolah"><span data-ic="users"></span>Kreator &amp; Sekolah</a>
+        <a href="#statistik" data-nav="statistik" title="Statistik"><span data-ic="trophy"></span>Statistik</a>
+        <p class="d-nav-judul">Konten lain</p>
+        <a href="#galeri" data-nav="galeri" title="Galeri"><span data-ic="camera"></span>Galeri<em class="d-jml merah" id="nFoto"></em></a>
+        <a href="#pesan" data-nav="pesan" title="Pesan"><span data-ic="chat"></span>Pesan<em class="d-jml" id="nPesan"></em></a>
+        <p class="d-nav-judul">Portal</p>
+        <a href="#tampilan" data-nav="tampilan" title="Tampilan portal"><span data-ic="monitor"></span>Tampilan portal</a>
+        <a href="#pengaturan" data-nav="pengaturan" title="Pengaturan & cadangan"><span data-ic="filter"></span>Pengaturan &amp; cadangan</a>
+      </nav>
+      <div class="d-samping-bawah">
+        <a class="btn btn-ghost btn-sm btn-block" href="../" target="_blank" rel="noopener" title="Lihat portal"><span data-ic="ext"></span>Lihat portal</a>
+        <button class="btn btn-ghost btn-sm btn-block" data-act="keluar" title="Keluar"><span data-ic="back"></span>Keluar</button>
+      </div>
+    </aside>
+    <div class="d-latar-menu" data-act="tutup-menu"></div>
+
+    <div class="d-utama">
+      <header class="d-atas">
+        <button class="icon-btn d-tombol-menu" data-act="buka-menu" aria-label="Buka menu"><span data-ic="menu"></span></button>
+        <div class="d-atas-judul"><h1 id="judulBagian">Beranda</h1><small id="infoMuat"></small></div>
+        <div class="d-atas-aksi">
+          <button class="icon-btn" data-act="muat-ulang" title="Muat ulang data" aria-label="Muat ulang data"><span data-ic="reset"></span></button>
+          <button class="icon-btn" data-act="tema" id="btnTema" title="Ganti tema" aria-label="Ganti tema"></button>
+          <button class="btn btn-primary btn-sm" data-act="tambah"><span data-ic="plus"></span><span class="d-teks-lebar">Tambah game</span></button>
+        </div>
+      </header>
+
+      <main class="d-isi">
+        <section class="d-bagian" id="b-beranda"></section>
+
+        <section class="d-bagian" id="b-game" hidden>
+          <div class="d-alat">
+            <input type="search" class="input" id="gCari" placeholder="Cari judul, pembuat, sekolah, mapel…" aria-label="Cari game">
+            <select class="input" id="gKat" aria-label="Kategori"></select>
+            <select class="input" id="gFase" aria-label="Fase"></select>
+            <select class="input" id="gStatus" aria-label="Status">
+              <option value="">Semua status</option>
+              <option value="tayang">✅ Tayang</option>
+              <option value="menunggu">⏳ Menunggu persetujuan</option>
+              <option value="draft">🙈 Disembunyikan (draft)</option>
+              <option value="sorot">⭐ Sorotan</option>
+              <option value="kurator">Pilihan Kurator</option>
+              <option value="kontributor">Karya Kontributor</option>
+              <option value="masalah">⚠️ Perlu perhatian</option>
+            </select>
+            <select class="input" id="gUrut" aria-label="Urutkan">
+              <option value="baru">Terbaru</option>
+              <option value="lama">Terlama</option>
+              <option value="populer">Paling sering dimainkan</option>
+              <option value="jarang">Paling jarang dimainkan</option>
+              <option value="az">Judul A–Z</option>
+            </select>
+          </div>
+          <p class="d-info-filter" id="gInfo"></p>
+          <div class="d-tabel-wadah" id="gTabel"></div>
+        </section>
+
+        <section class="d-bagian" id="b-ajuan" hidden>
+          <div id="hasilSetuju"></div>
+          <div id="ajuanIsi"></div>
+        </section>
+
+        <section class="d-bagian" id="b-kreator" hidden></section>
+        <section class="d-bagian" id="b-statistik" hidden></section>
+
+        <section class="d-bagian" id="b-galeri" hidden>
+          <div id="galeriMenunggu"></div>
+          <div class="d-dua">
+            <form id="formTambahGaleri" class="form d-kartu">
+              <h3>➕ Tambah dokumentasi</h3>
+              <div class="field"><label for="inGaleriJudul">Judul *</label><input type="text" id="inGaleriJudul" required></div>
+              <div class="field"><label for="inGaleriFile">📁 Unggah dari perangkat</label><input type="file" id="inGaleriFile" accept="image/*"></div>
+              <div class="field"><label for="inGaleriUrl">🔗 Atau link gambar</label><input type="url" id="inGaleriUrl"></div>
+              <img id="imgGaleriPreview" class="pratinjau" alt="Pratinjau" hidden>
+              <div class="field"><label for="inGaleriDeskripsi">Deskripsi</label><input type="text" id="inGaleriDeskripsi"></div>
+              <button type="submit" class="btn btn-primary" id="btnSimpanGaleri">Simpan ke Galeri</button>
+            </form>
+            <div class="d-kartu">
+              <h3>🖼️ Foto di galeri <small id="galeriJumlah"></small></h3>
+              <div class="d-galeri" id="listGaleriAdmin"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="d-bagian" id="b-pesan" hidden>
+          <div class="d-alat">
+            <input type="search" class="input" id="pCari" placeholder="Cari nama atau isi pesan…" aria-label="Cari pesan">
+            <select class="input" id="pJenis" aria-label="Jenis pesan">
+              <option value="">Semua jenis</option><option value="Request">💡 Request</option><option value="Laporan">🛠️ Laporan</option><option value="Masukan">💬 Masukan</option><option value="balasan">↪ Balasan</option>
+            </select>
+          </div>
+          <p class="catatan" style="margin:4px 0 12px">Hapus pesan yang tidak pantas. Menghapus pesan utama ikut menghapus balasannya.</p>
+          <div id="listKomentarAdmin"></div>
+        </section>
+
+        <section class="d-bagian" id="b-tampilan" hidden>
+          <div class="d-dua">
+            <div class="d-kartu">
+              <h3>⭐ Sorotan di banner atas</h3>
+              <p class="catatan">Game bertanda sorotan tampil bergantian di banner atas portal (yang terbaru lebih dulu). Bila kosong, portal menampilkan 4 game terpopuler.</p>
+              <div id="daftarSorot"></div>
+              <div class="field" style="margin-top:12px"><label for="cariSorot">Tambah sorotan</label><input type="search" id="cariSorot" placeholder="Ketik judul game…" autocomplete="off"></div>
+              <div id="hasilCariSorot"></div>
+            </div>
+            <form class="form d-kartu form-setelan">
+              <h3>📢 Pengumuman</h3>
+              <div class="field"><label for="set_pengumuman">Teks berjalan di atas halaman portal</label><textarea id="set_pengumuman" rows="3" maxlength="300" placeholder="Kosongkan untuk menyembunyikan"></textarea><small>Maksimal 300 huruf. Kosongkan bila tidak ada pengumuman.</small></div>
+              <h3 style="margin-top:6px">🏷️ Kartu program unggulan</h3>
+              <p class="catatan">Kosongkan judul untuk menyembunyikan kartunya.</p>
+              <div class="grid-2">
+                <div class="field"><label for="set_unggulan_label">Label kecil</label><input type="text" id="set_unggulan_label" maxlength="40" placeholder="Contoh: Untuk SD"></div>
+                <div class="field"><label for="set_unggulan_judul">Judul</label><input type="text" id="set_unggulan_judul" maxlength="80" placeholder="Contoh: Latihan TKA SD"></div>
+              </div>
+              <div class="field"><label for="set_unggulan_deskripsi">Deskripsi singkat</label><textarea id="set_unggulan_deskripsi" rows="2" maxlength="300"></textarea></div>
+              <div class="grid-2">
+                <div class="field"><label for="set_unggulan_link">Link tujuan</label><input type="url" id="set_unggulan_link" placeholder="https://…"></div>
+                <div class="field"><label for="set_unggulan_tombol">Teks tombol</label><input type="text" id="set_unggulan_tombol" maxlength="30" placeholder="Mulai Latihan"></div>
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan tampilan</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="d-bagian" id="b-pengaturan" hidden>
+          <div class="d-dua">
+            <form class="form d-kartu form-setelan">
+              <h3>👤 Profil pengembang</h3>
+              <div class="grid-2">
+                <div class="field"><label for="set_nama_pengembang">Nama</label><input type="text" id="set_nama_pengembang" maxlength="80"></div>
+                <div class="field"><label for="set_peran_pengembang">Peran / jabatan</label><input type="text" id="set_peran_pengembang" maxlength="60" placeholder="Guru · Kreator Game Edukasi"></div>
+              </div>
+              <div class="field"><label for="set_foto_pengembang">Link foto</label><input type="url" id="set_foto_pengembang"></div>
+              <div class="field"><label for="set_bio_pengembang">Bio singkat</label><textarea id="set_bio_pengembang" rows="2" maxlength="400"></textarea></div>
+              <h3 style="margin-top:6px">📞 Kontak &amp; media sosial</h3>
+              <div class="grid-2">
+                <div class="field"><label for="set_wa_admin">Nomor WhatsApp admin (tampil publik)</label><input type="tel" id="set_wa_admin" placeholder="08xxxxxxxxxx"></div>
+                <div class="field"><label for="set_link_saweria">Link apresiasi (Saweria/Trakteer)</label><input type="url" id="set_link_saweria"></div>
+                <div class="field"><label for="set_sosmed_instagram">Instagram</label><input type="url" id="set_sosmed_instagram"></div>
+                <div class="field"><label for="set_sosmed_youtube">YouTube</label><input type="url" id="set_sosmed_youtube"></div>
+                <div class="field"><label for="set_sosmed_portofolio">Portofolio / website</label><input type="url" id="set_sosmed_portofolio"></div>
+                <div class="field"><label for="set_qris_gambar">Link gambar QRIS apresiasi</label><input type="url" id="set_qris_gambar" placeholder="https://…"></div>
+              </div>
+              <h3 style="margin-top:6px">🏅 Hak cipta &amp; karya</h3>
+              <p class="catatan">Opsional. Tombolnya muncul di portal bila diisi.</p>
+              <div class="grid-2">
+                <div class="field"><label for="set_hakcipta_gambar">Link gambar sertifikat</label><input type="url" id="set_hakcipta_gambar" placeholder="https://…"></div>
+                <div class="field"><label for="set_hakcipta_sejak">Berkarya sejak (tahun)</label><input type="text" id="set_hakcipta_sejak" maxlength="10" placeholder="2015"></div>
+              </div>
+              <div class="field"><label for="set_hakcipta_teks">Keterangan</label><textarea id="set_hakcipta_teks" rows="2" maxlength="400"></textarea></div>
+              <div class="field"><label for="set_hakcipta_daftar">Daftar karya (satu per baris)</label><textarea id="set_hakcipta_daftar" rows="3" maxlength="400"></textarea></div>
+              <button type="submit" class="btn btn-primary">Simpan pengaturan</button>
+            </form>
+            <div class="d-tumpuk">
+              <div class="d-kartu">
+                <h3>💾 Cadangan data</h3>
+                <p class="catatan">Simpan salinan semua data game ke komputer. Lakukan sebulan sekali atau sebelum mengubah banyak data.</p>
+                <div class="d-tombol-baris">
+                  <button class="btn btn-soft btn-sm" data-act="unduh-csv">⬇ Excel (CSV)</button>
+                  <button class="btn btn-ghost btn-sm" data-act="unduh-json">⬇ JSON</button>
+                </div>
+              </div>
+              <div class="d-kartu">
+                <h3>🔗 Alat lain</h3>
+                <div class="d-tautan" id="tautanAlat"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="d-bawah" aria-label="Menu cepat">
+      <a href="#beranda" data-nav="beranda" title="Beranda"><span data-ic="home"></span>Beranda</a>
+      <a href="#game" data-nav="game" title="Game"><span data-ic="grid"></span>Game</a>
+      <a href="#ajuan" data-nav="ajuan" title="Ajuan"><span data-ic="bell"></span>Ajuan<em class="d-titik" id="titikAjuan" hidden></em></a>
+      <a href="#statistik" data-nav="statistik" title="Statistik"><span data-ic="trophy"></span>Statistik</a>
+      <button type="button" data-act="buka-menu"><span data-ic="menu"></span>Lainnya</button>
+    </nav>
+  </div>
+
+  <!-- ============ LACI: TAMBAH / EDIT GAME ============ -->
+  <div class="d-laci" id="laciGame" hidden>
+    <div class="d-laci-latar" data-act="tutup-laci"></div>
+    <form class="d-laci-panel" id="formGameAdmin" role="dialog" aria-modal="true" aria-labelledby="laciJudul">
+      <header class="d-laci-kepala"><h2 id="laciJudul">Tambah game</h2><button type="button" class="icon-btn" data-act="tutup-laci" aria-label="Tutup"><span data-ic="x"></span></button></header>
+      <div class="d-laci-isi form">
+        <input type="hidden" id="editGameId">
+        <div id="laciInfo"></div>
+        <div class="field"><label for="inJudul">Judul *</label><input type="text" id="inJudul" required></div>
+        <div class="grid-2">
+          <div class="field"><label for="inKategori">Kategori *</label><select id="inKategori" required></select></div>
+          <div class="field"><label for="inSumber">Bagian portal *</label><select id="inSumber"><option value="kurator">⭐ Pilihan Kurator</option><option value="kontributor">🌱 Karya Kontributor</option></select></div>
+          <div class="field"><label for="inFase">Jenjang / fase *</label><select id="inFase" required></select></div>
+          <div class="field"><label for="inMapel">Mata pelajaran *</label><input type="text" id="inMapel" required list="listMapel"></div>
+          <div class="field"><label for="inCreator">Pembuat *</label><input type="text" id="inCreator" required list="listKreator"></div>
+          <div class="field"><label for="inSekolah">Sekolah / instansi *</label><input type="text" id="inSekolah" required list="listSekolah"></div>
+        </div>
+        <div class="field"><label for="inUrl">Link game *</label><input type="url" id="inUrl" required><small id="cekUrl"></small></div>
+        <div class="field"><label for="inThumb">Link gambar sampul (kosong = otomatis)</label><input type="url" id="inThumb" placeholder="https://…"></div>
+        <div class="field"><label for="inThumbFile">… atau unggah gambar (16:9)</label><input type="file" id="inThumbFile" accept="image/*"></div>
+        <img id="inThumbPreview" class="pratinjau" alt="Pratinjau sampul" hidden>
+        <div class="field"><label for="inVideo">Link video YouTube</label><input type="url" id="inVideo"></div>
+        <div class="field"><label for="inTujuan">Tujuan pembelajaran</label><textarea id="inTujuan" rows="2"></textarea></div>
+        <div class="field"><label for="inDeskripsi">Deskripsi</label><textarea id="inDeskripsi" rows="3"></textarea></div>
+        <label class="cek"><input type="checkbox" id="inSorotan"><span>Jadikan sorotan di banner atas</span></label>
+        <label class="cek"><input type="checkbox" id="inSembunyi"><span>Sembunyikan dari portal (draft / belum disetujui)</span></label>
+      </div>
+      <footer class="d-laci-kaki">
+        <button type="button" class="btn btn-ghost" data-act="tutup-laci">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSimpanGame">Simpan game</button>
+      </footer>
+    </form>
+  </div>
+
+  <datalist id="listMapel"><option value="Matematika"><option value="IPAS"><option value="IPA"><option value="IPS"><option value="Bahasa Indonesia"><option value="Bahasa Inggris"><option value="Bahasa Daerah"><option value="Pendidikan Pancasila"><option value="PAI"><option value="PJOK"><option value="Seni Rupa"><option value="Seni Musik"><option value="Informatika"><option value="Koding dan KA"></datalist>
+  <datalist id="listKreator"></datalist>
+  <datalist id="listSekolah"></datalist>
+
+  <div class="d-zoom" id="zoomFoto" hidden data-act="tutup-zoom"><img id="zoomGambar" alt=""></div>
+  <div class="toast-box" id="wadahToast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:16px;text-align:center">Aktifkan JavaScript untuk memakai dasbor admin.</p></noscript>
+</body>
+</html>

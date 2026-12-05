@@ -1,177 +1,11 @@
 /* =====================================================================
    Portal Game Edukasi — logika halaman publik
-   Bergantung pada: config.js (CONFIG). Panel admin ada di admin.js.
+   Bergantung pada: config.js (CONFIG) dan inti.js. Laman admin ada di admin/ (dasbor.js).
    Ditulis tanpa ?. dan ?? agar tetap jalan di browser lama.
    ===================================================================== */
 'use strict';
 
-/* ================= UTILITAS ================= */
-const $ = id => document.getElementById(id);
-const API_URL = CONFIG.API_URL;
-let ADMIN_TOKEN = '';
-const KUNCI = {
-  games: 'eduplay_games_data_v2', fav: 'eduplay_fav', recent: 'eduplay_recent', nama: 'eduplay_nama',
-  tema: 'eduplay_tema', suara: 'eduplay_sound', kelas: 'eduplay_kelas', pengumuman: 'eduplay_pengumuman_tutup', pernah: 'eduplay_pernah'
-};
-const baca = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } };
-const simpan = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const amanUrl = u => { const t = String(u || '').trim(); return /^(https?:\/\/|data:image\/)/i.test(t) ? t : ''; };
-const fmt = n => Number(n || 0).toLocaleString('id-ID');
-const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EEF0FF"/><stop offset="1" stop-color="#FFF4DC"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><path d="M290 140v80l64-40z" fill="#4F46E5" opacity=".35"/></svg>');
-const imgErr = 'onerror="this.onerror=null;this.src=PH"';
-const WARNA_AV = ['#4F46E5', '#0E9F9A', '#EA6A12', '#E11D48', '#7C3AED', '#16A34A', '#0284C7', '#CA8A04'];
-function avatar(n) {
-  const s = String(n || '?').trim(); let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return { huruf: (s.charAt(0) || '?').toUpperCase(), warna: WARNA_AV[h % WARNA_AV.length] };
-}
-
-/* ================= IKON SVG ================= */
-const IC = {
-  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/>',
-  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
-  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
-  link: '<path d="M10 13a5 5 0 0 0 7.1.5l3-3a5 5 0 0 0-7.1-7.1l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.1-.5l-3 3a5 5 0 0 0 7.1 7.1l1.2-1.2"/>',
-  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20.5h.01M17.5 17.5H21V21h-3.5z"/>',
-  moon: '<path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  vol: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/>',
-  mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
-  expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
-  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
-  shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-  x: '<path d="M18 6 6 18M6 6l12 12"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  home: '<path d="M3 10.5 12 3.5l9 7V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  chat: '<path d="M21 12a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z"/>',
-  video: '<rect x="2.5" y="6" width="13.5" height="12" rx="2"/><path d="m16 10.5 5.5-3v9l-5.5-3z"/>',
-  monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
-  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  chevL: '<path d="m15 18-6-6 6-6"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
-  reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v6"/>',
-  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
-  send: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.7.3-1.2.9-1.2 1.6v.5M12 17h.01"/>',
-  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
-  ext: '<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
-  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
-  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
-  users: '<path d="M15.5 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H7.1a3.6 3.6 0 0 0-3.6 3.6V20"/><circle cx="9.5" cy="8" r="3.5"/><path d="M20.5 20v-1.4a3.6 3.6 0 0 0-2.7-3.5M15 4.6a3.5 3.5 0 0 1 0 6.8"/>',
-  timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.8l2.5 1.6M9.5 2.5h5"/>',
-  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/>',
-  trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0z"/><path d="M8 6H5.2a2.3 2.3 0 0 0 2.6 4.4M16 6h2.8a2.3 2.3 0 0 1-2.6 4.4M12 13.5v3.5M8.5 20.5h7M10 17h4"/>',
-  pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
-  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor" stroke="none"/>',
-  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
-  reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.2h4.2"/>',
-  minus: '<path d="M5 12h14"/>',
-  crown: '<path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z" fill="currentColor" stroke-linejoin="round"/>',
-  instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>',
-  youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.5 9.4 4.4 2.6-4.4 2.6z" fill="currentColor"/>',
-  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5S9.7 5.9 12 3.5z"/>',
-  award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.6 13.4 7.2 21l4.8-2.6 4.8 2.6-1.4-7.6"/>',
-  wa: '<path class="ic-fill" d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8a9.9 9.9 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.9 9.9 0 1 1 12 21.8zm8.4-18.3A11.8 11.8 0 0 0 .2 11.9c0 2.1.5 4.1 1.6 5.9L.1 24l6.3-1.7a11.9 11.9 0 0 0 5.7 1.4c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4z"/>'
-};
-const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
-const pasangIkon = (root) => (root || document).querySelectorAll('[data-ic]').forEach(el => { el.outerHTML = ic(el.dataset.ic); });
-
-/* ================= DATA REFERENSI ================= */
-const KATEGORI = [{ n: 'Gim Edukasi', i: '🎮', c: 'k-gim' }, { n: 'MPI', i: '📚', c: 'k-mpi' }, { n: 'Lab Maya', i: '🧪', c: 'k-lab' }];
-const FASE = [
-  { k: 'Fase Fondasi', j: 'PAUD / TK', s: 'PAUD', i: '🧸' },
-  { k: 'Fase A', j: 'SD Kelas 1–2', s: 'SD 1–2', i: '🌱' },
-  { k: 'Fase B', j: 'SD Kelas 3–4', s: 'SD 3–4', i: '🌿' },
-  { k: 'Fase C', j: 'SD Kelas 5–6', s: 'SD 5–6', i: '🌳' },
-  { k: 'Fase D', j: 'SMP Kelas 7–9', s: 'SMP', i: '🎒' },
-  { k: 'Fase E', j: 'SMA Kelas 10', s: 'SMA 10', i: '🎓' },
-  { k: 'Fase F', j: 'SMA Kelas 11–12', s: 'SMA 11–12', i: '🏅' },
-  { k: 'Umum', j: 'Semua jenjang', s: 'Semua jenjang', i: '🌈' }
-];
-const ALIAS_MAPEL = {
-  'ipa': 'IPA', 'ipas': 'IPAS', 'ips': 'IPS', 'pai': 'PAI', 'pjok': 'PJOK', 'tik': 'Informatika', 'ipa / sains': 'IPA',
-  'pkn': 'Pendidikan Pancasila', 'ppkn': 'Pendidikan Pancasila', 'pendidikan pancasila': 'Pendidikan Pancasila',
-  'b. inggris': 'Bahasa Inggris', 'bhs inggris': 'Bahasa Inggris', 'b. indonesia': 'Bahasa Indonesia', 'bhs indonesia': 'Bahasa Indonesia'
-};
-const normSumber = x => String(x || '').toLowerCase() === 'kontributor' ? 'kontributor' : 'kurator';
-const normKat = k => (KATEGORI.find(x => x.n.toLowerCase() === String(k || '').trim().toLowerCase()) || KATEGORI[0]).n;
-const katInfo = k => KATEGORI.find(x => x.n === normKat(k));
-// Kolom "fase" di spreadsheet boleh ditulis longgar: "Fase A", "A", "fase b", "Fondasi", "PAUD", "TK", "kelas 3", "SD 5-6", "SMP", "SMA 10", "Semua".
-const ALIAS_FASE = { fondasi: 'Fase Fondasi', paud: 'Fase Fondasi', tk: 'Fase Fondasi', ra: 'Fase Fondasi', kb: 'Fase Fondasi',
-  a: 'Fase A', b: 'Fase B', c: 'Fase C', d: 'Fase D', e: 'Fase E', f: 'Fase F', smp: 'Fase D', mts: 'Fase D', semua: 'Umum', 'semua jenjang': 'Umum' };
-function normFase(f) {
-  let s = String(f || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const pas = FASE.find(x => x.k.toLowerCase() === s); if (pas) return pas.k;
-  s = s.replace(/^fase\s*/, '');
-  if (ALIAS_FASE[s]) return ALIAS_FASE[s];
-  if (/^(smp|mts)/.test(s)) return 'Fase D';
-  const n = +((s.match(/(?:kelas|kls|sd|mi|sma|smk|ma)\s*(\d{1,2})/) || [])[1] || 0);
-  if (n >= 1 && n <= 12) return n <= 2 ? 'Fase A' : n <= 4 ? 'Fase B' : n <= 6 ? 'Fase C' : n <= 9 ? 'Fase D' : n === 10 ? 'Fase E' : 'Fase F';
-  return 'Umum';
-}
-const faseInfo = f => FASE.find(x => x.k === normFase(f));
-function normMapel(m) {
-  const t = String(m || '').trim().replace(/\s+/g, ' ');
-  if (!t) return 'Umum';
-  const a = ALIAS_MAPEL[t.toLowerCase()];
-  if (a) return a;
-  return t === t.toLowerCase() ? t.replace(/(^|\s)(\S)/g, (_, s, c) => s + c.toUpperCase()) : t;
-}
-const isBaru = g => g.waktu && (Date.now() - g.waktu) < 14 * 864e5;
-function normalGame(g) {
-  return Object.assign({}, g, {
-    id: String(g.id || ''), judul: String(g.judul || 'Tanpa judul'), creator: String(g.creator || '-'), sekolah: String(g.sekolah || ''),
-    kategori: normKat(g.kategori), sumber: normSumber(g.sumber), fase: normFase(g.fase), mapel: normMapel(g.mapel),
-    waktu: Number(g.waktu) || 0, clicks: Number(g.clicks) || 0, sorot: g.sorot === true || String(g.sorot).toLowerCase() === 'true',
-    sembunyi: g.sembunyi === true || String(g.sembunyi).toLowerCase() === 'true'
-  });
-}
-
-/* ================= ALAMAT PENDEK GAME: yukmain.id/judul-game =================
-   Aturan ini juga dibaca oleh tools/buat-halaman-game.mjs (halaman per game untuk Google & WhatsApp).
-   Jangan ubah nama/bentuk fungsi slugDasar & buatPetaSlug tanpa memeriksa skrip itu. */
-const SLUG_CADANGAN = ['assets', 'backend', 'tools', 'index', '404', 'sitemap', 'robots', 'manifest', 'sw', 'api', 'admin', 'paket', 'game', 'g'];
-function slugDasar(t) {
-  let s = String(t || '');
-  if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  s = s.toLowerCase().replace(/&/g, ' dan ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
-  return s || 'game';
-}
-function buatPetaSlug(list) {
-  const peta = {}, dipakai = {};
-  list.slice().sort((x, y) => (x.waktu - y.waktu) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)).forEach(g => {
-    let s = slugDasar(g.judul); if (SLUG_CADANGAN.indexOf(s) !== -1) s += '-game';
-    let u = s, n = 2; while (dipakai[u]) u = s + '-' + n++;
-    dipakai[u] = 1; peta[g.id] = u;
-  });
-  return peta;
-}
-let petaSlugSumber = null, petaSlugIsi = {};
-function petaSlug() { if (petaSlugSumber !== GAMES) { petaSlugSumber = GAMES; petaSlugIsi = buatPetaSlug(GAMES.filter(g => g.id && !g.sembunyi)); } return petaSlugIsi; }
-function idDariSlug(s) { const p = petaSlug(), k = String(s || '').toLowerCase(); return Object.keys(p).find(id => p[id] === k) || ''; }
-
-/* ================= SAMPUL OTOMATIS =================
-   Game tanpa gambar (atau gambarnya gagal dimuat) mendapat sampul berwarna
-   sesuai kategori, berisi emoji & judulnya. */
-const WARNA_SAMPUL = { 'k-gim': ['#4F46E5', '#7C3AED'], 'k-mpi': ['#0E9F9A', '#0369A1'], 'k-lab': ['#EA6A12', '#D97706'] };
-const escXml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
-function sampulCadangan(id) {
-  const g = cariGame(id) || {}, k = katInfo(g.kategori), w = WARNA_SAMPUL[k.c] || WARNA_SAMPUL['k-gim'];
-  const baris = []; let cur = '';
-  String(g.judul || 'Game Edukasi').split(/\s+/).forEach(x => {
-    if (cur && (cur + ' ' + x).length > 18) { baris.push(cur); cur = x; } else cur = (cur ? cur + ' ' : '') + x;
-  });
-  if (cur) baris.push(cur);
-  if (baris.length > 3) { baris.length = 3; baris[2] = baris[2].slice(0, 16) + '…'; }
-  const y0 = 232 - (baris.length - 1) * 26;
-  const teks = baris.map((b, i) => `<text x='40' y='${y0 + i * 52}' font-family='Segoe UI,Roboto,Helvetica,Arial,sans-serif' font-size='44' font-weight='800' fill='#fff'>${escXml(b)}</text>`).join('');
-  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${w[0]}'/><stop offset='1' stop-color='${w[1]}'/></linearGradient></defs><rect width='640' height='360' fill='url(#g)'/><circle cx='590' cy='30' r='160' fill='#fff' opacity='.09'/><circle cx='30' cy='370' r='120' fill='#fff' opacity='.07'/><text x='40' y='104' font-size='66'>${k.i}</text>${teks}</svg>`);
-}
-const sampul = g => { const u = amanUrl(g.thumbnail); return u && u.indexOf('data:') !== 0 ? u : sampulCadangan(g.id); };
-const imgErrG = id => `data-g="${esc(id)}" onerror="this.onerror=null;this.src=sampulCadangan(this.dataset.g)"`;
+/* Utilitas, ikon, aturan fase/mapel, alamat game & sampul otomatis: lihat inti.js */
 
 /* ================= STATE ================= */
 let GAMES = [], KOMENTAR = [], GALERI = [];
@@ -1237,3 +1071,18 @@ const Pemuat = (() => {
   pasangIkon(); setThumbMode('url');
 })();
 window.addEventListener('DOMContentLoaded', initData);
+
+/* ================= PINTU ADMIN =================
+   Tekan lama titik kecil di footer (2 detik), tambahkan #pintu di alamat, atau Ctrl+Shift+M → laman admin/. */
+(() => {
+  const keAdmin = () => { location.href = dasarPath() + 'admin/'; };
+  const t = $('titikRahasia'); let tm = null;
+  if (t) {
+    t.addEventListener('pointerdown', e => { e.preventDefault(); t.classList.add('tekan'); tm = setTimeout(() => { t.classList.remove('tekan'); t.classList.add('sukses'); SoundEffects.sukses(); setTimeout(keAdmin, 300); }, 2000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(v => t.addEventListener(v, () => { clearTimeout(tm); t.classList.remove('tekan'); }));
+    t.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  const cekHash = () => { if (location.hash.toLowerCase() === '#pintu') keAdmin(); };
+  addEventListener('hashchange', cekHash); cekHash();
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && String(e.key).toUpperCase() === 'M') { e.preventDefault(); keAdmin(); } });
+})();

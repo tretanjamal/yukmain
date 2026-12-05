@@ -8,7 +8,7 @@
    Uji di komputer sendiri (butuh Node.js 18+):
      node tools/buat-halaman-game.mjs "C:/folder/keluaran"
      (opsional) DATA_JSON=data.json  → pakai file data, tidak mengambil dari Apps Script
-   Aturan alamat, fase, dan mapel dibaca langsung dari assets/js/app.js agar selalu sama dengan portal.
+   Aturan alamat, fase, dan mapel dibaca langsung dari assets/js/inti.js & app.js agar selalu sama dengan portal.
    ===================================================================== */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -36,7 +36,7 @@ fs.cpSync(AKAR, KELUAR, {
 
 /* ---------- 2. Baca config.js & aturan dari app.js ---------- */
 const CONFIG = vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'assets/js/config.js'), 'utf8') + '\n;CONFIG');
-const appJs = fs.readFileSync(path.join(AKAR, 'assets/js/app.js'), 'utf8');
+const appJs = ['inti.js', 'app.js'].map(f => fs.readFileSync(path.join(AKAR, 'assets/js', f), 'utf8')).join(String.fromCharCode(10));
 const ambil = re => { const m = appJs.match(re); if (!m) throw new Error('Bagian app.js tidak ditemukan: ' + re); return m[0]; };
 const L = vm.runInNewContext([
   ambil(/const KATEGORI = \[[^\n]*\];/),
