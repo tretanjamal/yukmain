@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <script>
+    (function(){var h=document.documentElement;try{var t=localStorage.getItem('eduplay_tema')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');h.setAttribute('data-tema',t)}catch(e){}})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Akun Kreator — Yuk Main</title>
+  <meta name="description" content="Laman akun kreator Yuk Main: lihat karya, status peninjauan, dan berapa kali karya Anda dimainkan.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css?v=30">
+  <link rel="stylesheet" href="../assets/css/kirim.css?v=30">
+  <script src="../assets/js/config.js?v=30" defer></script>
+  <script src="../assets/js/inti.js?v=30" defer></script>
+  <script src="../assets/js/akun.js?v=30" defer></script>
+</head>
+<body class="laman-kirim">
+  <header class="kirim-atas">
+    <a class="kirim-merek" href="../"><img src="../assets/img/logo.webp" alt="" width="36" height="36"><span>Yuk Main</span></a>
+    <span class="kirim-atas-kanan"><a class="btn btn-ghost btn-sm" href="../kirim/">🚀 Ajukan</a><a class="btn btn-ghost btn-sm" href="../">← Portal</a></span>
+  </header>
+
+  <main class="kirim-wadah" id="akunWadah">
+    <section class="kirim-sambut">
+      <h1>👤 Akun Kreator</h1>
+      <p>Lihat semua karya Anda di Yuk Main, status peninjauannya, dan berapa kali sudah dimainkan.</p>
+    </section>
+
+    <div id="akunMemuat"><p class="kirim-memuat">⏳ Memuat…</p></div>
+
+    <!-- BELUM MASUK -->
+    <section class="kirim-kartu ajukan-masuk" id="akunMasuk" hidden>
+      <h2>Masuk dengan akun Google</h2>
+      <p class="kirim-sub">Pakai akun Google yang sama dengan saat mengajukan karya. Kreator lama yang dulu mengirim lewat WhatsApp: masuk saja, lalu minta admin menautkan karya lama ke email Anda.</p>
+      <div id="tombolGoogleAkun"></div>
+      <p class="catatan">Kami hanya memakai nama & email Anda. Lihat <a href="../privasi/" target="_blank" rel="noopener">kebijakan privasi</a>.</p>
+    </section>
+
+    <!-- LOGIN MATI -->
+    <section class="kirim-kartu" id="akunMati" hidden>
+      <h2>Laman akun belum aktif</h2>
+      <p class="kirim-sub">Login kreator sedang tidak aktif. Anda tetap bisa mengajukan karya.</p>
+      <div class="kirim-tombol" style="justify-content:flex-start"><a class="btn btn-primary" href="../kirim/">🚀 Ajukan karya</a></div>
+    </section>
+
+    <!-- SUDAH MASUK -->
+    <div id="akunIsi" hidden></div>
+  </main>
+
+  <div class="toast-box" id="wadahToast" role="status" aria-live="polite"></div>
+</body>
+</html>

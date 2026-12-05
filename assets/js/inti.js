@@ -92,9 +92,41 @@ const FASE = [
   { k: 'Fase F', j: 'SMA Kelas 11–12', s: 'SMA 11–12', i: '🏅' },
   { k: 'Umum', j: 'Semua jenjang', s: 'Semua jenjang', i: '🌈' }
 ];
+// Mata pelajaran per fase untuk form Ajukan Karya. Nilai disimpan apa adanya; PAI/PJOK/IPAS memakai singkatan yang sudah dipakai data lama.
+const MAPEL_AGAMA = ['PAI', 'Pendidikan Agama Kristen', 'Pendidikan Agama Katolik', 'Pendidikan Agama Hindu', 'Pendidikan Agama Buddha', 'Pendidikan Agama Khonghucu'];
+const MAPEL_SENI = ['Seni Musik', 'Seni Rupa', 'Seni Tari', 'Seni Teater'];
+const MAPEL_MADRASAH = ["Al-Qur'an Hadis", 'Akidah Akhlak', 'Fikih', 'Sejarah Kebudayaan Islam', 'Bahasa Arab'];
+const MAPEL_LAIN = ['Umum', 'Literasi', 'Numerasi', 'Bimbingan dan Konseling', 'Kokurikuler / P5', 'Pendidikan Lingkungan', 'Bahasa Daerah', 'Muatan Lokal'];
+const MAPEL_SD = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'IPAS', 'PJOK'], MAPEL_SENI, ['Bahasa Inggris']);
+const MAPEL_SMP = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'IPA', 'IPS', 'Bahasa Inggris', 'PJOK', 'Informatika'], MAPEL_SENI, ['Prakarya', 'Koding & Kecerdasan Artifisial']);
+const MAPEL_SMA = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Bahasa Inggris', 'PJOK', 'Sejarah', 'Informatika', 'IPA', 'Fisika', 'Kimia', 'Biologi', 'IPS', 'Sosiologi', 'Ekonomi', 'Geografi'], MAPEL_SENI, ['Prakarya dan Kewirausahaan', 'Koding & Kecerdasan Artifisial']);
+const MAPEL_SMA_LANJUT = ['Matematika Tingkat Lanjut', 'Bahasa Indonesia Tingkat Lanjut', 'Bahasa Inggris Tingkat Lanjut', 'Antropologi', 'Bahasa Jepang', 'Bahasa Jerman', 'Bahasa Mandarin', 'Bahasa Prancis', 'Bahasa Korea'];
+const MAPEL_SMK = ['Projek IPAS', 'Dasar-dasar Program Keahlian', 'Konsentrasi Keahlian', 'Projek Kreatif dan Kewirausahaan'];
+const MAPEL_MA = MAPEL_MADRASAH.concat(['Ilmu Tafsir', 'Ilmu Hadis', 'Ushul Fikih', 'Ilmu Kalam', 'Akhlak']);
+const MAPEL_FASE = {
+  'Fase Fondasi': [['PAUD / TK (elemen capaian)', ['Nilai Agama dan Budi Pekerti', 'Jati Diri', 'Literasi', 'Matematika', 'Sains', 'Teknologi dan Rekayasa', 'Seni']], ['RA', ['Pendidikan Agama Islam (RA)']]],
+  'Fase A': [['SD', MAPEL_SD], ['MI', MAPEL_MADRASAH]],
+  'Fase B': [['SD', MAPEL_SD], ['MI', MAPEL_MADRASAH]],
+  'Fase C': [['SD', MAPEL_SD.concat(['Koding & Kecerdasan Artifisial'])], ['MI', MAPEL_MADRASAH]],
+  'Fase D': [['SMP', MAPEL_SMP], ['MTs', MAPEL_MADRASAH]],
+  'Fase E': [['SMA', MAPEL_SMA], ['SMK', MAPEL_SMK], ['MA', MAPEL_MA]],
+  'Fase F': [['SMA', MAPEL_SMA.concat(MAPEL_SMA_LANJUT)], ['SMK', MAPEL_SMK], ['MA', MAPEL_MA]]
+};
+const LABEL_MAPEL = { PAI: 'Pendidikan Agama Islam (PAI)', PJOK: 'PJOK (Pendidikan Jasmani)', IPAS: 'IPAS (IPA & IPS)', Umum: 'Umum / lintas mapel' };
+// Grup mapel untuk satu fase; "Umum" (semua jenjang) = gabungan semua tanpa dobel.
+function mapelUntukFase(fase) {
+  let grup = MAPEL_FASE[fase];
+  if (!grup) {
+    const per = {};
+    Object.keys(MAPEL_FASE).forEach(f => MAPEL_FASE[f].forEach(([n, l]) => { const k = /^(MI|MTs|MA|RA)$/.test(n) ? 'Madrasah' : /SMK/.test(n) ? 'SMK' : 'Mapel'; (per[k] = per[k] || []).push(...l); }));
+    grup = Object.keys(per).map(k => [k === 'Mapel' ? 'PAUD–SMA' : k, per[k].filter((x, i, a) => a.indexOf(x) === i)]);
+  }
+  return grup.concat([['Lainnya', MAPEL_LAIN]]);
+}
 const ALIAS_MAPEL = {
   'ipa': 'IPA', 'ipas': 'IPAS', 'ips': 'IPS', 'pai': 'PAI', 'pjok': 'PJOK', 'tik': 'Informatika', 'ipa / sains': 'IPA',
   'pkn': 'Pendidikan Pancasila', 'ppkn': 'Pendidikan Pancasila', 'pendidikan pancasila': 'Pendidikan Pancasila',
+  'koding dan ka': 'Koding & Kecerdasan Artifisial', 'koding & ka': 'Koding & Kecerdasan Artifisial', 'koding dan kecerdasan artifisial': 'Koding & Kecerdasan Artifisial',
   'b. inggris': 'Bahasa Inggris', 'bhs inggris': 'Bahasa Inggris', 'b. indonesia': 'Bahasa Indonesia', 'bhs indonesia': 'Bahasa Indonesia'
 };
 const normSumber = x => String(x || '').toLowerCase() === 'kontributor' ? 'kontributor' : 'kurator';
@@ -241,7 +273,7 @@ function normalGame(g) {
 /* ================= ALAMAT PENDEK GAME: yukmain.id/judul-game =================
    Aturan ini juga dibaca oleh tools/buat-halaman-game.mjs (halaman per game untuk Google & WhatsApp).
    Jangan ubah nama/bentuk fungsi slugDasar & buatPetaSlug tanpa memeriksa skrip itu. */
-const SLUG_CADANGAN = ['assets', 'backend', 'tools', 'index', '404', 'sitemap', 'robots', 'manifest', 'sw', 'api', 'admin', 'paket', 'game', 'g', 'cv', 'karya', 'setor', 'taneyan', 'papan-data-sd', 'presentasi-mitra', 'kirim', 'main', 'privasi', 'data'];
+const SLUG_CADANGAN = ['assets', 'backend', 'tools', 'index', '404', 'sitemap', 'robots', 'manifest', 'sw', 'api', 'admin', 'paket', 'game', 'g', 'cv', 'karya', 'setor', 'taneyan', 'papan-data-sd', 'presentasi-mitra', 'kirim', 'main', 'privasi', 'data', 'akun'];
 function slugDasar(t) {
   let s = String(t || '');
   if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');

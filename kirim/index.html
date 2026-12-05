@@ -18,16 +18,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=29">
-  <link rel="stylesheet" href="../assets/css/kirim.css?v=29">
-  <script src="../assets/js/config.js?v=29" defer></script>
-  <script src="../assets/js/inti.js?v=29" defer></script>
-  <script src="../assets/js/kirim.js?v=29" defer></script>
+  <link rel="stylesheet" href="../assets/css/style.css?v=30">
+  <link rel="stylesheet" href="../assets/css/kirim.css?v=30">
+  <script src="../assets/js/config.js?v=30" defer></script>
+  <script src="../assets/js/inti.js?v=30" defer></script>
+  <script src="../assets/js/kirim.js?v=30" defer></script>
 </head>
 <body class="laman-kirim">
   <header class="kirim-atas">
     <a class="kirim-merek" href="../"><img src="../assets/img/logo.webp" alt="" width="36" height="36"><span>Yuk Main</span></a>
-    <a class="btn btn-ghost btn-sm" href="../">← Kembali ke portal</a>
+    <span class="kirim-atas-kanan"><a class="btn btn-ghost btn-sm" href="../akun/">👤 Akun saya</a><a class="btn btn-ghost btn-sm" href="../">← Portal</a></span>
   </header>
 
   <main class="kirim-wadah">
@@ -95,7 +95,8 @@
           <div class="field"><label for="kFase">Jenjang / fase *</label><select id="kFase" required></select></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label for="kMapel">Mata pelajaran *</label><input type="text" id="kMapel" required maxlength="40" placeholder="Contoh: Matematika" list="daftarMapel"></div>
+          <div class="field"><label for="kMapel">Mata pelajaran *</label><select id="kMapel" required></select>
+            <input type="text" id="kMapelLain" maxlength="40" placeholder="Tulis nama mata pelajaran" aria-label="Nama mata pelajaran lain" hidden></div>
           <div class="field"><label for="kTopik">Topik / materi *</label><input type="text" id="kTopik" required maxlength="80" placeholder="Contoh: Pecahan senilai"></div>
         </div>
         <div class="field">
@@ -115,16 +116,16 @@
           </div>
         </div>
         <div class="field">
-          <span class="label">Gambar sampul (opsional · 16:9, disarankan 1280×720)</span>
-          <small>Kosongkan bila belum punya. Kami buatkan sampul otomatis dari judul karya.</small>
+          <span class="label">Gambar sampul * <small>(16:9, disarankan 1280×720)</small></span>
+          <small>Tampil sebagai kartu karya di portal. Bisa tangkapan layar game Anda.</small>
           <div class="pilih-sumber" role="group" aria-label="Sumber gambar sampul"><button type="button" data-mode-sampul="url" aria-pressed="true">🔗 Pakai link</button><button type="button" data-mode-sampul="file" aria-pressed="false">📁 Unggah file</button></div>
           <input type="url" id="kThumb" aria-label="Link gambar sampul" placeholder="https://… (link gambar)">
           <input type="file" id="kThumbFile" accept="image/*" aria-label="Unggah gambar sampul" hidden>
           <img id="kThumbPreview" class="pratinjau" alt="Pratinjau sampul" hidden>
         </div>
         <div class="field"><label for="kVideo">Link video tutorial YouTube</label><input type="url" id="kVideo" placeholder="https://youtube.com/watch?v=…"></div>
-        <div class="field"><label for="kTujuan">Tujuan pembelajaran</label><textarea id="kTujuan" rows="2" maxlength="600" placeholder="Contoh: Siswa mampu mengurutkan pecahan dari terkecil ke terbesar."></textarea></div>
-        <div class="field"><label for="kDeskripsi">Deskripsi / cara bermain</label><textarea id="kDeskripsi" rows="3" maxlength="600" placeholder="Jelaskan singkat cara memainkannya"></textarea></div>
+        <div class="field"><label for="kTujuan">Tujuan pembelajaran *</label><textarea id="kTujuan" required rows="2" maxlength="600" placeholder="Contoh: Siswa mampu mengurutkan pecahan dari terkecil ke terbesar."></textarea></div>
+        <div class="field"><label for="kDeskripsi">Deskripsi / cara bermain (opsional)</label><textarea id="kDeskripsi" rows="3" maxlength="600" placeholder="Jelaskan singkat cara memainkannya"></textarea></div>
         <input type="text" id="kWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
         <label class="cek"><input type="checkbox" required><span>Karya ini buatan saya sendiri (atau saya berhak membagikannya), tidak memuat iklan berlebihan, dan tidak meminta data pribadi anak. Saya setuju dengan <a href="../privasi/#ketentuan" target="_blank" rel="noopener">ketentuan Yuk Main</a>.</span></label>
         <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnKirimKarya">Kirim Pengajuan</button>

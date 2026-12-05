@@ -59,13 +59,16 @@ const SHEET_AKTIVITAS = 'Aktivitas';
 const HEADER_KONTRIBUTOR = ['email', 'nama', 'sekolah', 'provinsi', 'kabkota', 'jenjang', 'status', 'diperbarui', 'wa'];
 const HEADER_TESTIMONI = ['id', 'nama', 'peran', 'asal', 'pesan', 'bintang', 'waktu', 'status'];
 const HEADER_AKTIVITAS = ['waktu', 'pelaku', 'aksi', 'detail'];
+// Lokasi pengunjung (perkiraan dari alamat IP, dicari di browser pengunjung). Hanya jumlah per bulan per kota — IP tidak disimpan.
+const SHEET_LOKASI = 'Lokasi';
+const HEADER_LOKASI = ['bulan', 'negara', 'kode', 'wilayah', 'kota', 'kunjungan', 'unik'];
 const JENJANG_SEKOLAH = ['PAUD/TK', 'SD', 'MI', 'SMP', 'MTs', 'SMA', 'SMK', 'MA', 'SLB', 'Perguruan Tinggi', 'Lainnya'];
 const STATUS_SEKOLAH = ['Negeri', 'Swasta'];
 const PERAN_TESTIMONI = ['Guru', 'Siswa', 'Orang tua', 'Kepala sekolah', 'Lainnya'];
 const MAKS_TESTIMONI_MENUNGGU = 60;
 const MAKS_BARIS_AKTIVITAS = 4000;   // lebih dari ini → catatan tertua dibuang
 const ZONA_WAKTU = 'Asia/Jakarta';
-const VERSI_BACKEND = 4;           // dasbor memakai angka ini untuk tahu fitur mana yang sudah aktif
+const VERSI_BACKEND = 5;           // dasbor memakai angka ini untuk tahu fitur mana yang sudah aktif
 const NAMA_FOLDER_DRIVE = 'Galeri Portal Yuk Main';
 
 const HEADER_GAME = ['id', 'judul', 'kategori', 'fase', 'mapel', 'creator', 'sekolah', 'url', 'thumbnail', 'deskripsi', 'video', 'tujuan', 'clicks', 'sorot', 'sembunyi', 'waktu', 'kontak', 'status', 'sumber', 'email', 'topik'];
@@ -203,6 +206,7 @@ const HANDLER = {
     const total = tambah('total_pengunjung');
     if (p.unik === true) tambah('pengunjung_unik');            // kunjungan pertama dari sebuah perangkat
     tambahHarian_(ss, p.unik === true ? [3, 4] : [3]);
+    if (p.lokasi) { try { catatLokasi_(ss, p.lokasi, p.unik === true); } catch (err) { console.error('lokasi', err); } }
     return { ok: true, total: total, online: online };
   },
 
@@ -260,6 +264,8 @@ const HANDLER = {
     // Nama mengikuti karya sebelumnya dari akun yang sama (cegah nama dobel); sekolah ditulis rapi & disamakan dengan ejaan yang sudah ada.
     const prof = email ? profilDariBaris_(semua, email) : {};
     const judul = bersih_(g.judul, 80), creator = prof.creator || rapikanNama(bersih_(g.creator, 60)), kontak = bersih_(g.kontak, 80) || (email ? bacaProfil_(ss, email).wa || '' : '');
+    if (!bersih_(g.tujuan, 600)) return { ok: false, error: 'Tujuan pembelajaran wajib diisi.' };
+    if (!String(g.thumbnail || '').trim()) return { ok: false, error: 'Gambar sampul wajib diisi (link https atau unggah file).' };
     let url = urlAman_(g.url);
     if (g.berkasHtml && judul) {                                 // karya berupa satu file HTML → disimpan di Drive, dimainkan lewat yukmain.id/main/?f=…
       url = simpanHtmlDrive_(g.berkasHtml, judul);
@@ -268,8 +274,8 @@ const HANDLER = {
     const sekolah = cocokkanSekolah_(semua, rapikanSekolah(bersih_(g.sekolah, 80)));
     if (!judul || !creator || !url || (!kontak && !email)) return { ok: false, error: email ? 'Judul, nama pembuat, dan link game wajib diisi dengan benar.' : 'Judul, nama pembuat, kontak, dan link game wajib diisi dengan benar.' };
 
-    const thumb = sampulAdmin_(g.thumbnail);                  // opsional; unggahan disimpan ke Drive
-    if (thumb === null) return { ok: false, error: 'Gambar sampul tidak valid atau terlalu besar.' };
+    const thumb = sampulAdmin_(g.thumbnail);                  // wajib (v5); unggahan disimpan ke Drive
+    if (!thumb) return { ok: false, error: 'Gambar sampul tidak valid atau terlalu besar.' };
 
     const id = 'gm-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     // Nomor HP disimpan sebagai teks berawalan "WA " agar Sheets tidak membuang angka 0 di depan.
@@ -378,8 +384,10 @@ const HANDLER = {
       .map(r => ({ kunci: String(r[0]).toLowerCase(), nama: String(r[1]), sekolah: String(r[2]), provinsi: String(r[3]), kabkota: String(r[4]), jenjang: String(r[5]), status: String(r[6]), waktu: Number(r[7]) || 0 }));
     const testimoni = ambilBaris_(ss.getSheetByName(SHEET_TESTIMONI)).filter(r => r[0])
       .map(r => ({ id: String(r[0]), nama: String(r[1]), peran: String(r[2]), asal: String(r[3]), pesan: String(r[4]), bintang: Number(r[5]) || 5, waktu: Number(r[6]) || 0, status: String(r[7] || 'menunggu') }));
+    const lokasi = ambilBaris_(ss.getSheetByName(SHEET_LOKASI)).slice(-6000).filter(r => r[0])
+      .map(r => ({ bulan: String(r[0]).slice(0, 7), negara: String(r[1]), kode: String(r[2]), wilayah: String(r[3]), kota: String(r[4]), n: Number(r[5]) || 0, unik: Number(r[6]) || 0 }));
     let kuota = -1; try { kuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
-    return { ok: true, versi: VERSI_BACKEND, data: ambilBaris_(sheetGame_(ss)).map(r => barisKeGame_(r, true)).filter(g => g.id), laporan: laporan, harian: harian, ceklink: ceklink,
+    return { ok: true, versi: VERSI_BACKEND, lokasi: lokasi, data: ambilBaris_(sheetGame_(ss)).map(r => barisKeGame_(r, true)).filter(g => g.id), laporan: laporan, harian: harian, ceklink: ceklink,
       kontributor: kontributor, testimoni: testimoni,
       googleAktif: !!PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID'), kuotaEmail: kuota };
   },
@@ -686,7 +694,7 @@ function setupAwal() {
   const set = sheetPengaturan_(ss);
   Object.keys(PENGATURAN_AWAL).forEach(k => barisKunci_(set, k, PENGATURAN_AWAL[k]));
   set.setFrozenRows(1);
-  [sheetLaporan_(ss), sheetHarian_(ss), sheetCekLink_(ss), sheetKontributor_(ss), sheetTestimoni_(ss), sheetAktivitas_(ss)].forEach(sh => sh.setFrozenRows(1));
+  [sheetLaporan_(ss), sheetHarian_(ss), sheetCekLink_(ss), sheetKontributor_(ss), sheetTestimoni_(ss), sheetAktivitas_(ss), sheetLokasi_(ss)].forEach(sh => sh.setFrozenRows(1));
   const har = sheetHarian_(ss);
   if (String(har.getRange(1, 5).getValue()).trim() === '') har.getRange(1, 5).setValue('sumber');
   hapusCache_();
@@ -724,6 +732,29 @@ function sheetCekLink_(ss) { return siapkanSheet_(ss, SHEET_CEK_LINK, HEADER_CEK
 function sheetKontributor_(ss) { return siapkanSheet_(ss, SHEET_KONTRIBUTOR, HEADER_KONTRIBUTOR); }
 function sheetTestimoni_(ss) { return siapkanSheet_(ss, SHEET_TESTIMONI, HEADER_TESTIMONI); }
 function sheetAktivitas_(ss) { return siapkanSheet_(ss, SHEET_AKTIVITAS, HEADER_AKTIVITAS); }
+function sheetLokasi_(ss) { return siapkanSheet_(ss, SHEET_LOKASI, HEADER_LOKASI); }
+/** Tambah 1 kunjungan pada baris (bulan ini, negara, wilayah, kota); baris baru bila belum ada. */
+function catatLokasi_(ss, l, unik) {
+  const kode = String(l.kode || '').trim().toUpperCase(); if (!/^[A-Z]{2}$/.test(kode)) return;
+  const negara = bersih_(l.negara, 60) || kode, wilayah = bersih_(l.wilayah, 80), kota = bersih_(l.kota, 80);
+  const bulan = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+  const sh = sheetLokasi_(ss), n = sh.getLastRow() - 1;
+  if (n > 0) {
+    const v = sh.getRange(2, 1, n, 5).getDisplayValues();
+    for (let i = v.length - 1; i >= 0; i--) {                 // baris bulan ini ada di bagian bawah
+      const r = v[i];
+      if (r[0] < bulan) break;
+      if (r[0] === bulan && r[2].toUpperCase() === kode && r[3] === wilayah && r[4] === kota) {
+        const sel = sh.getRange(i + 2, 6, 1, 2), x = sel.getValues()[0];
+        sel.setValues([[(Number(x[0]) || 0) + 1, (Number(x[1]) || 0) + (unik ? 1 : 0)]]);
+        return;
+      }
+    }
+  }
+  const baris = sh.getLastRow() + 1;
+  sh.getRange(baris, 1, 1, 7).setNumberFormats([['@', '@', '@', '@', '@', '0', '0']])
+    .setValues([[bulan, negara, kode, wilayah, kota, 1, unik ? 1 : 0].map(amanSel_)]);
+}
 function judulGame_(ss, id) {
   try { const sh = sheetGame_(ss), r = barisId_(sh, id); return r ? String(sh.getRange(r, 2).getValue()) : ''; } catch (e) { return ''; }
 }
@@ -885,10 +916,12 @@ function profilDariBaris_(rows, email) {
   rows.forEach(r => {
     if (!r[0] || !e || emailBaris_(r) !== e) return;
     hitung(nama, r[5]); hitung(sekolah, r[6]);
-    karya.push({ judul: String(r[1]), status: benar_(r[14]) ? (String(r[17]) === 'menunggu' ? 'menunggu' : 'disembunyikan') : 'tayang', waktu: Number(r[15]) || 0 });
+    const st = benar_(r[14]) ? (String(r[17]) === 'menunggu' ? 'menunggu' : 'disembunyikan') : 'tayang';
+    karya.push({ id: String(r[0]), judul: String(r[1]), status: st, waktu: Number(r[15]) || 0, kategori: String(r[2] || ''), fase: String(r[3] || ''), mapel: String(r[4] || ''),
+      topik: String(r[20] || ''), thumbnail: /^https?:\/\//i.test(String(r[8] || '')) ? String(r[8]).slice(0, 600) : '', clicks: st === 'tayang' ? Number(r[12]) || 0 : 0 });
   });
   const teratas = o => Object.keys(o).sort((a, b) => o[b] - o[a])[0] || '';
-  return { creator: teratas(nama), sekolah: teratas(sekolah), karya: karya.sort((a, b) => b.waktu - a.waktu).slice(0, 20) };
+  return { creator: teratas(nama), sekolah: teratas(sekolah), karya: karya.sort((a, b) => b.waktu - a.waktu).slice(0, 100) };
 }
 /** Profil sekolah kontributor (sheet Kontributor), dicari dengan email (atau kontak bila tanpa login). */
 function bacaProfil_(ss, kunci) {

@@ -511,3 +511,16 @@ details.d-kartu summary{cursor:pointer}
 .d-testi-bintang{color:#F59E0B;letter-spacing:1px}
 .d-testi-oleh{font-size:.85rem;color:var(--ink-2)}
 .d-wilayah{display:block;color:var(--ink-3);font-size:.74rem}
+
+/* v30: perkiraan kunjungan lama */
+.g-garis-kira{stroke-dasharray:5 5;opacity:.75}
+.g-sel.kira{fill-opacity:.16;stroke:var(--g1);stroke-opacity:.55;stroke-width:1;stroke-dasharray:2 2}
+
+/* v30: menu Kreator */
+.d-alat-kreator .d-segmen{flex:none}
+.d-wa-sel{display:inline-flex;align-items:center;gap:6px;margin-top:4px}
+.d-wa-sudah{color:var(--ok,#16A34A);font-size:.72rem;font-weight:700;margin-left:4px}
+.d-tanpa-email li .d-tombol-baris{flex-wrap:nowrap;gap:6px;align-items:center}
+
+
+.btn-wa .ic{width:16px;height:16px}

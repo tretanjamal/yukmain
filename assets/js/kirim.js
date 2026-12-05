@@ -13,6 +13,7 @@ const RE_EMAIL_K = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_WA_K = /^[+\d][\d\s.-]{6,20}$/;
 
 let GAMES = [], LOGIN_SERVER = false, WILAYAH = [];
+const PARAM = new URLSearchParams(location.search);
 let AKUN = (() => { const a = baca(KUNCI_AKUN, null); return a && a.sesi && a.exp > Date.now() ? a : null; })();
 let PROFIL = {};                                      // { nama, sekolah, provinsi, kabkota, jenjang, statusSekolah, wa, terkunci }
 let modeKarya = 'link', modeSampul = 'url', sampulData = '', htmlTeks = '', htmlNama = '';
@@ -172,6 +173,7 @@ $('formProfil').addEventListener('submit', async e => {
     simpan(KUNCI_PROFIL_LOKAL, PROFIL);
   }
   toast('✅ Data diri tersimpan.');
+  if (PARAM.get('kembali') === 'akun') { setTimeout(() => { location.href = '../akun/'; }, 600); return; }
   keLangkah('karya');
 });
 
@@ -235,7 +237,18 @@ $('kHtml').addEventListener('change', async e => {
     };
   } catch (err) { toast('File tidak bisa dibaca.'); e.target.value = ''; }
 });
-$('kMapel').addEventListener('change', e => { e.target.value = normMapel(e.target.value); });
+// Mapel: daftar mengikuti fase yang dipilih; "Lainnya…" membuka isian bebas.
+function isiMapel() {
+  const lama = $('kMapel').value;
+  $('kMapel').innerHTML = '<option value="">— Pilih mata pelajaran —</option>' + mapelUntukFase($('kFase').value).map(([g, l]) =>
+    `<optgroup label="${esc(g)}">${l.map(m => `<option value="${esc(m)}">${esc(LABEL_MAPEL[m] || m)}</option>`).join('')}</optgroup>`).join('') +
+    '<option value="__lain">Lainnya… (tulis sendiri)</option>';
+  if (lama && [...$('kMapel').options].some(o => o.value === lama)) $('kMapel').value = lama;
+  $('kMapelLain').hidden = $('kMapel').value !== '__lain'; $('kMapelLain').required = !$('kMapelLain').hidden;
+}
+$('kFase').addEventListener('change', isiMapel);
+$('kMapel').addEventListener('change', () => { const lain = $('kMapel').value === '__lain'; $('kMapelLain').hidden = !lain; $('kMapelLain').required = lain; if (lain) $('kMapelLain').focus(); });
+$('kMapelLain').addEventListener('change', e => { e.target.value = normMapel(e.target.value); });
 
 $('formKarya').addEventListener('submit', async e => {
   e.preventDefault();
@@ -243,11 +256,15 @@ $('formKarya').addEventListener('submit', async e => {
   const url = $('kUrl').value.trim(), thumb = modeSampul === 'file' ? sampulData : $('kThumb').value.trim();
   if (modeKarya === 'link' && !/^https?:\/\/\S{3,}$/i.test(url)) { toast('Link game harus diawali https://'); $('kUrl').focus(); return; }
   if (modeKarya === 'html' && !htmlTeks) { toast('Pilih file HTML karya Anda.'); $('kHtml').focus(); return; }
-  if (thumb && modeSampul === 'url' && !/^https?:\/\//i.test(thumb)) { toast('Link gambar sampul harus diawali https://'); return; }
+  if (!thumb) { toast(modeSampul === 'file' ? 'Pilih file gambar sampul.' : 'Isi link gambar sampul (atau pilih Unggah file).'); (modeSampul === 'file' ? $('kThumbFile') : $('kThumb')).focus(); return; }
+  if (modeSampul === 'url' && !/^https?:\/\//i.test(thumb)) { toast('Link gambar sampul harus diawali https://'); $('kThumb').focus(); return; }
+  if (!$('kTujuan').value.trim()) { toast('Tujuan pembelajaran wajib diisi.'); $('kTujuan').focus(); return; }
+  const mapel = $('kMapel').value === '__lain' ? normMapel($('kMapelLain').value) : $('kMapel').value;
+  if (!mapel || mapel === '__lain') { toast('Pilih mata pelajaran.'); $('kMapel').focus(); return; }
   const btn = $('btnKirimKarya'); btn.disabled = true; btn.textContent = modeKarya === 'html' ? 'Mengunggah file…' : 'Mengirim…';
   const p = PROFIL;
   const game = {
-    judul: $('kJudul').value.trim(), kategori: $('kKategori').value, fase: $('kFase').value, mapel: normMapel($('kMapel').value), topik: $('kTopik').value.trim(),
+    judul: $('kJudul').value.trim(), kategori: $('kKategori').value, fase: $('kFase').value, mapel: mapel, topik: $('kTopik').value.trim(),
     url: modeKarya === 'link' ? url : '', berkasHtml: modeKarya === 'html' ? htmlTeks : '', thumbnail: thumb, video: $('kVideo').value.trim(),
     tujuan: $('kTujuan').value.trim(), deskripsi: $('kDeskripsi').value.trim(), website: $('kWeb').value,
     creator: p.nama, sekolah: p.sekolah, kontak: p.wa || '', provinsi: p.provinsi, kabkota: p.kabkota, jenjang: p.jenjang, statusSekolah: p.statusSekolah
@@ -260,7 +277,7 @@ $('formKarya').addEventListener('submit', async e => {
     karya: [{ judul: game.judul, status: 'menunggu', waktu: Date.now() }].concat(AKUN.karya || []) }));
   PROFIL.terkunci = !!AKUN || PROFIL.terkunci;
   $('teksSelesai').textContent = '"' + game.judul + '" sudah kami terima. Admin akan meninjaunya lalu mengabari ' + (AKUN ? 'lewat email ' + AKUN.email : 'lewat kontak Anda') + '.';
-  $('formKarya').reset(); sampulData = ''; htmlTeks = ''; $('infoHtml').hidden = true; aturModeSampul('url'); aturModeKarya('link');
+  $('formKarya').reset(); isiMapel(); sampulData = ''; htmlTeks = ''; $('infoHtml').hidden = true; aturModeSampul('url'); aturModeKarya('link');
   keLangkah('selesai');
 });
 $('btnLagi').addEventListener('click', () => keLangkah('karya'));
@@ -268,6 +285,7 @@ $('btnLagi').addEventListener('click', () => keLangkah('karya'));
 /* ---------- mulai ---------- */
 async function mulai() {
   $('kFase').innerHTML = FASE.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.k) + ')' : ''}</option>`).join('');
+  isiMapel();
   aturModeKarya('link'); aturModeSampul('url');
   const cache = baca(KUNCI.games, null);
   if (Array.isArray(cache)) GAMES = cache;
@@ -290,7 +308,7 @@ async function mulai() {
   const j = await kirimApi({ action: 'profil_saya', sesi: AKUN.sesi });
   if (!j || j.perluLogin) { simpanAkun(null); keLangkah('masuk'); if (!j) toast('Gagal memeriksa akun. Coba lagi.'); return; }
   ambilProfilDari(j);
-  simpanAkun(Object.assign({}, AKUN, { nama: j.nama || AKUN.nama, sekolah: j.sekolah || AKUN.sekolah, terkunci: !!j.terkunci, karya: j.karya || [] }));
-  keLangkah(profilLengkap(PROFIL) ? 'karya' : 'profil');
+  simpanAkun(Object.assign({}, AKUN, { nama: j.nama || AKUN.nama, sekolah: j.sekolah || AKUN.sekolah, terkunci: !!j.terkunci, karya: (j.karya || []).slice(0, 20) }));
+  keLangkah(profilLengkap(PROFIL) && PARAM.get('langkah') !== 'profil' ? 'karya' : 'profil');
 }
 mulai();

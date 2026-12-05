@@ -10,14 +10,14 @@
 let GAMES = [], KOMENTAR = [], GALERI = [], FOTO_TUNGGU = [], SETTINGS = {}, ONLINE = 0, DIMUAT = 0;
 let LAPORAN = [], HARIAN = [], CEKLINK = [], VERSI = 0;           // dari Code.gs versi 2 (tahap 2)
 let GOOGLE_AKTIF = false, KUOTA_EMAIL = -1;                          // dari Code.gs versi 3
-let KONTRIBUTOR = [], TESTIMONI = [];                                // dari Code.gs versi 4 (profil kontributor & testimoni)
+let KONTRIBUTOR = [], TESTIMONI = [], LOKASI = [];                                // dari Code.gs versi 4 (profil kontributor & testimoni)
 const PILIH = new Set();                                             // game yang dicentang untuk aksi massal
 const cariGame = id => GAMES.find(x => x.id === id);              // dipakai sampulCadangan() di inti.js
 const PORTAL = new URL('../', location.href).href;                  // alamat portal (satu tingkat di atas admin/)
 const SIMPAN_SANDI = 'yukmain_admin';
 const BAGIAN = {
-  beranda: 'Beranda', game: 'Semua Karya', ajuan: 'Ajuan & draft', laporan: 'Laporan & cek link', kreator: 'Kreator & sekolah', statistik: 'Statistik',
-  aktivitas: 'Catatan Aktivitas', galeri: 'Galeri', pesan: 'Pesan pengunjung', testimoni: 'Testimoni', tampilan: 'Tampilan portal', pengaturan: 'Pengaturan & cadangan'
+  beranda: 'Beranda', game: 'Semua Karya', ajuan: 'Ajuan & draft', laporan: 'Laporan & cek link', kreator: 'Kreator', statistik: 'Statistik',
+  lokasi: 'Lokasi Pengunjung', aktivitas: 'Catatan Aktivitas', galeri: 'Galeri', pesan: 'Pesan pengunjung', testimoni: 'Testimoni', tampilan: 'Tampilan portal', pengaturan: 'Pengaturan & cadangan'
 };
 const KUNCI_SETELAN = ['pengumuman', 'nama_pengembang', 'foto_pengembang', 'bio_pengembang', 'link_saweria', 'sosmed_instagram', 'sosmed_youtube', 'sosmed_portofolio',
   'wa_admin', 'qris_gambar', 'unggulan_label', 'unggulan_judul', 'unggulan_deskripsi', 'unggulan_link', 'unggulan_tombol',
@@ -124,13 +124,13 @@ async function muatSemua(diam) {
   GAMES = adm.data.map(normalGame).filter(g => g.id);
   VERSI = Number(adm.versi) || 0;
   LAPORAN = adm.laporan || []; HARIAN = adm.harian || []; CEKLINK = adm.ceklink || [];
-  KONTRIBUTOR = adm.kontributor || []; TESTIMONI = adm.testimoni || [];
+  KONTRIBUTOR = adm.kontributor || []; TESTIMONI = adm.testimoni || []; LOKASI = adm.lokasi || [];
   if (bagianAktif() === 'aktivitas') muatAktivitas(true).then(() => { if (bagianAktif() === 'aktivitas') renderAktivitas(); });
   GOOGLE_AKTIF = !!adm.googleAktif; KUOTA_EMAIL = typeof adm.kuotaEmail === 'number' ? adm.kuotaEmail : -1;
   PILIH.forEach(id => { if (!cariGame(id)) PILIH.delete(id); });
   if (pub && pub.ok) { KOMENTAR = pub.komentar || []; GALERI = pub.galeri || []; SETTINGS = pub.settings || {}; ONLINE = pub.online || 0; }
   FOTO_TUNGGU = foto && foto.ok ? (foto.data || []) : [];
-  DIMUAT = Date.now();
+  DIMUAT = Date.now(); PERKIRAAN = null;
   isiDatalist(); isiFormSetelan(); renderSemua();
   return true;
 }
@@ -210,7 +210,7 @@ addEventListener('hashchange', pindah);
 function renderBagian(b) {
   if (!GAMES.length && !DIMUAT) return;
   ({ beranda: renderBeranda, game: renderTabelGame, ajuan: renderAjuan, laporan: renderLaporan, kreator: renderKreator, statistik: renderStatistik,
-    galeri: renderGaleriAdmin, pesan: renderPesan, aktivitas: renderAktivitas, testimoni: renderTestimoni, tampilan: () => { renderSorotAdmin(); renderBannerAdmin(); }, pengaturan: renderTautan })[b]();
+    galeri: renderGaleriAdmin, pesan: renderPesan, aktivitas: renderAktivitas, testimoni: renderTestimoni, lokasi: renderLokasi, tampilan: () => { renderSorotAdmin(); renderBannerAdmin(); }, pengaturan: renderTautan })[b]();
 }
 function renderSemua() {
   MASALAH = hitungMasalah();
@@ -312,17 +312,49 @@ function renderBeranda() {
 const TREN = { m: 'kunjungan', r: 30 };
 const METRIK = { kunjungan: ['👀 Kunjungan', 'kunjungan'], dimainkan: ['▶️ Dimainkan', 'kali dimainkan'], unik: ['🆕 Pengunjung baru', 'pengunjung baru'] };
 const WARNA_KAT = { 'k-gim': 'var(--g1)', 'k-mpi': 'var(--g2)', 'k-lab': 'var(--g3)' };
+// Kunjungan lama: sebelum pencatatan harian dimulai, server hanya menyimpan TOTAL (total_pengunjung, pengunjung_unik,
+// klik per game). Selisih total − jumlah harian dibagi rata ke hari-hari sejak karya pertama tayang → ditandai "perkiraan".
+let PERKIRAAN = null;
+function perkiraanLama() {
+  if (PERKIRAAN) return PERKIRAAN;
+  const P = PERKIRAAN = { peta: {}, info: {}, awal: '' };
+  const server = HARIAN.filter(h => !h.impor); if (!server.length) return P;
+  const awal = P.awal = server.reduce((m, h) => h.tanggal < m ? h.tanggal : m, '9999');
+  const wkt = GAMES.map(x => Number(x.waktu) || 0).filter(x => x > 0); if (!wkt.length) return P;
+  const d = new Date(Math.min(...wkt)); d.setHours(12, 0, 0, 0);
+  const hari = []; while (tglKunci(d) < awal && hari.length < 1500) { hari.push(tglKunci(d)); d.setDate(d.getDate() + 1); }
+  if (!hari.length) return P;
+  const impor = {}; HARIAN.forEach(h => { if (h.impor && h.tanggal < awal) impor[h.tanggal] = h; });
+  const jum = (arr, k) => arr.reduce((s, h) => s + (Number(h[k]) || 0), 0);
+  const total = { kunjungan: Number(SETTINGS.total_pengunjung) || 0, unik: Number(SETTINGS.pengunjung_unik) || 0, dimainkan: GAMES.reduce((s, x) => s + (Number(x.clicks) || 0), 0) };
+  Object.keys(total).forEach(k => {
+    const sisa = Math.max(0, total[k] - jum(server, k) - jum(Object.values(impor), k));
+    const kosong = hari.filter(t => !(impor[t] && impor[t][k] !== null && impor[t][k] !== undefined));
+    if (!sisa || !kosong.length) return;
+    const dasar = Math.floor(sisa / kosong.length), lebih = sisa % kosong.length;   // dibagi rata, sisa bagi dibagikan 1-1 → jumlahnya tepat
+    P.peta[k] = {}; kosong.forEach((t, i) => { P.peta[k][t] = dasar + (i < lebih ? 1 : 0); });
+    P.info[k] = { sisa: sisa, hari: kosong.length, mulai: hari[0] };
+  });
+  return P;
+}
 function deretHarian(k, n, mundur) {
-  const peta = {}; let awal = '9999';
+  const peta = {}, P = perkiraanLama(), kira = P.peta[k] || {}; let awal = '9999';
   HARIAN.forEach(h => { peta[h.tanggal] = h; if (!h.impor && h.tanggal < awal) awal = h.tanggal; });   // awal = hari pertama dihitung server
   const L = [];
   for (let i = n - 1 + mundur; i >= mundur; i--) {
     const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
-    const t = tglKunci(d), h = peta[t];
-    // null = belum ada data (sebelum pencatatan dimulai / kosong di data impor) → tidak digambar sebagai 0
-    L.push({ d: d, n: h ? (h[k] === null || h[k] === undefined ? null : Number(h[k]) || 0) : (t < awal ? null : 0), impor: !!(h && h.impor) });
+    const t = tglKunci(d), h = peta[t], ada = h && h[k] !== null && h[k] !== undefined;
+    // null = belum ada data → tidak digambar sebagai 0; hari sebelum pencatatan diisi perkiraan bila ada
+    if (ada) L.push({ d: d, n: Number(h[k]) || 0, impor: !!h.impor });
+    else if (kira[t] !== undefined) L.push({ d: d, n: kira[t], kira: true });
+    else L.push({ d: d, n: h || t < awal ? null : 0, impor: !!(h && h.impor) });
   }
   return L;
+}
+function catatanKira(L) {
+  const P = perkiraanLama(), inf = P.info[TREN.m]; if (!inf || !L.some(x => x.kira)) return '';
+  const tg = t => new Date(t + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<p class="catatan">┄ <b>Garis putus-putus = perkiraan.</b> Sebelum pencatatan harian dimulai (${esc(tg(P.awal))}), ${fmt(inf.sisa)} ${esc(METRIK[TREN.m][1])} hanya tersimpan sebagai total, jadi dibagi rata ke ${fmt(inf.hari)} hari sejak karya pertama tayang (${esc(tg(inf.mulai))}). Impor data asli (mis. dari Cloudflare) agar angkanya tepat.</p>`;
 }
 const jumlahDeret = L => L.reduce((s, x) => s + (x.n || 0), 0);
 const RENTANG = [[7, '7 hari'], [30, '30 hari'], [90, '90 hari'], [365, '1 tahun']];
@@ -355,20 +387,20 @@ function kartuTrenBeranda(idGrafik, denganImpor) {
   if (!HARIAN.length) return `<div class="d-kartu"><h3>📈 Tren harian</h3><p class="catatan">${VERSI >= 2 ? 'Data harian mulai dicatat sejak Code.gs versi baru dipasang. Grafik muncul setelah ada kunjungan.' : 'Aktif setelah Code.gs versi baru dipasang & di-deploy.'}</p>${denganImpor ? tombolImpor() : ''}</div>`;
   const L = deretHarian(TREN.m, TREN.r, 0), total = jumlahDeret(L), m = METRIK[TREN.m];
   const lalu = TREN.r <= 90 ? jumlahDeret(deretHarian(TREN.m, TREN.r, TREN.r)) : 0;
-  const ubah = lalu ? Math.round((total - lalu) / lalu * 100) : null, nImpor = L.filter(x => x.impor).length, nKosong = L.filter(x => x.n === null).length;
+  const ubah = lalu ? Math.round((total - lalu) / lalu * 100) : null, nImpor = L.filter(x => x.impor).length, nKosong = L.filter(x => x.n === null).length, nKira = L.filter(x => x.kira).length;
   return `<div class="d-kartu d-tren">
     <div class="d-tren-kepala">
       <div><h3>📈 Tren ${esc(m[0].replace(/^\S+\s/, '').toLowerCase())}</h3>
-        <p class="d-tren-angka"><b>${fmt(total)}</b><span>${esc(m[1])} · ${TREN.r === 365 ? '1 tahun' : TREN.r + ' hari'} terakhir</span>${ubah !== null ? `<em class="${ubah >= 0 ? 'naik' : 'turun'}">${ubah >= 0 ? '▲' : '▼'} ${Math.abs(ubah)}%<small> dibanding periode sebelumnya</small></em>` : ''}</p></div>
+        <p class="d-tren-angka"><b>${nKira ? '≈ ' : ''}${fmt(total)}</b><span>${esc(m[1])} · ${TREN.r === 365 ? '1 tahun' : TREN.r + ' hari'} terakhir</span>${ubah !== null ? `<em class="${ubah >= 0 ? 'naik' : 'turun'}">${ubah >= 0 ? '▲' : '▼'} ${Math.abs(ubah)}%<small> dibanding periode sebelumnya</small></em>` : ''}</p></div>
       <div class="d-tren-pilih">
         <div class="d-segmen" role="group" aria-label="Data yang ditampilkan">${Object.keys(METRIK).map(k => `<button type="button" data-act="tren-m" data-v="${k}" aria-pressed="${k === TREN.m}">${METRIK[k][0]}</button>`).join('')}</div>
         <div class="d-segmen" role="group" aria-label="Rentang waktu">${RENTANG.map(r => `<button type="button" data-act="tren-r" data-v="${r[0]}" aria-pressed="${r[0] === TREN.r}">${r[1]}</button>`).join('')}</div>
       </div>
     </div>
     <div class="g-wadah" id="${idGrafik}" tabindex="0" role="img" aria-label="Grafik ${esc(m[1])} per hari, total ${fmt(total)}. Tekan panah kiri/kanan untuk membaca tiap hari."></div>
-    ${nImpor || nKosong ? `<p class="catatan">${nImpor ? `🗂️ ${fmt(nImpor)} hari berasal dari riwayat yang diimpor. ` : ''}${nKosong ? `Bagian tanpa garis = belum ada data${denganImpor ? '' : ' (bisa diisi lewat Statistik → Impor riwayat)'}.` : ''}</p>` : ''}
+    ${catatanKira(L)}${nImpor || nKosong ? `<p class="catatan">${nImpor ? `🗂️ ${fmt(nImpor)} hari berasal dari riwayat yang diimpor. ` : ''}${nKosong ? `Bagian tanpa garis = belum ada data${denganImpor ? '' : ' (bisa diisi lewat Statistik → Impor riwayat)'}.` : ''}</p>` : ''}
     <details class="g-tabel"><summary>Lihat sebagai tabel</summary><div class="d-tabel-wadah"><table class="d-tabel"><thead><tr><th>Tanggal</th><th class="kanan">${esc(m[0])}</th></tr></thead>
-      <tbody>${L.slice().reverse().filter(x => x.n !== null).map(x => `<tr><td>${esc(x.d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: TREN.r > 90 ? 'numeric' : undefined }))}${x.impor ? ' <small>(impor)</small>' : ''}</td><td class="kanan">${fmt(x.n)}</td></tr>`).join('')}</tbody></table></div></details>
+      <tbody>${L.slice().reverse().filter(x => x.n !== null).map(x => `<tr><td>${esc(x.d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: TREN.r > 90 ? 'numeric' : undefined }))}${x.impor ? ' <small>(impor)</small>' : x.kira ? ' <small>(perkiraan)</small>' : ''}</td><td class="kanan">${fmt(x.n)}</td></tr>`).join('')}</tbody></table></div></details>
     ${denganImpor ? tombolImpor() : ''}
   </div>`;
 }
@@ -381,10 +413,15 @@ function gambarTren(idGrafik) {
   const x = i => pl + i * lebar, y = v => pt + (H - pt - pb) * (1 - v / atas);
   // Garis & isian dipecah per potongan data yang bersambung (hari tanpa data = celah)
   const potong = []; let kini = [];
-  L.forEach((p, i) => { if (p.n === null) { if (kini.length) potong.push(kini); kini = []; } else kini.push(i); });
+  L.forEach((p, i) => {
+    if (p.n === null || (kini.length && !!L[kini[0]].kira !== !!p.kira)) { if (kini.length) potong.push(kini); kini = p.n === null ? [] : [i]; }
+    else kini.push(i);
+  });
   if (kini.length) potong.push(kini);
-  const garis = potong.map(s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + (s.length === 1 ? 'h0.1' : '')).join('');
-  const isi = potong.filter(s => s.length > 1).map(s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + 'L' + x(s[s.length - 1]).toFixed(1) + ',' + y(0) + 'L' + x(s[0]).toFixed(1) + ',' + y(0) + 'Z').join('');
+  const jalur = s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + (s.length === 1 ? 'h0.1' : '');
+  const garisKira = potong.filter(s => L[s[0]].kira).map(jalur).join('');
+  const garis = potong.filter(s => !L[s[0]].kira).map(s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + (s.length === 1 ? 'h0.1' : '')).join('');
+  const isi = potong.filter(s => s.length > 1 && !L[s[0]].kira).map(s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + 'L' + x(s[s.length - 1]).toFixed(1) + ',' + y(0) + 'L' + x(s[0]).toFixed(1) + ',' + y(0) + 'Z').join('');
   const grid = []; for (let v = 0; v <= atas; v += st) grid.push(`<line class="g-grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="g-sumbu" x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${fmtPendek(v)}</text>`);
   const tahunan = TREN.r >= 365;
   const tiap = TREN.r === 7 ? 1 : TREN.r === 30 ? (W < 520 ? 7 : 5) : TREN.r === 90 ? (W < 520 ? 30 : 15) : 0;
@@ -396,7 +433,7 @@ function gambarTren(idGrafik) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
     <defs><linearGradient id="gIsi${el.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--g1);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--g1);stop-opacity:0"/></linearGradient></defs>
     ${grid.join('')}${lbX}
-    <path class="g-isi" d="${isi}" fill="url(#gIsi${el.id})"/><path class="g-garis" d="${garis}"/>${labelMaks}
+    <path class="g-isi" d="${isi}" fill="url(#gIsi${el.id})"/><path class="g-garis" d="${garis}"/><path class="g-garis g-garis-kira" d="${garisKira}"/>${labelMaks}
     <line class="g-silang" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><circle class="g-titik" r="5" visibility="hidden"/>
     <rect class="g-sentuh" x="${pl - lebar / 2}" y="0" width="${W - pl - pr + lebar}" height="${H}"/></svg>`;
   const svg = el.querySelector('svg'), sil = svg.querySelector('.g-silang'), tt = svg.querySelector('.g-titik');
@@ -406,8 +443,8 @@ function gambarTren(idGrafik) {
     sil.setAttribute('x1', px); sil.setAttribute('x2', px); sil.setAttribute('visibility', 'visible');
     tt.setAttribute('cx', px); tt.setAttribute('cy', py); tt.setAttribute('visibility', L[i].n === null ? 'hidden' : 'visible');
     const r = svg.getBoundingClientRect();
-    tampilTip(r.left + px * r.width / W, r.top + py * r.height / H, L[i].d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: tahunan ? 'numeric' : undefined }) + (L[i].impor ? ' · impor' : ''),
-      L[i].n === null ? 'belum ada data' : fmt(L[i].n) + ' ' + satuan);
+    tampilTip(r.left + px * r.width / W, r.top + py * r.height / H, L[i].d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: tahunan ? 'numeric' : undefined }) + (L[i].impor ? ' · impor' : L[i].kira ? ' · perkiraan' : ''),
+      L[i].n === null ? 'belum ada data' : (L[i].kira ? '≈ ' : '') + fmt(L[i].n) + ' ' + satuan);
   };
   const lepas = () => { sil.setAttribute('visibility', 'hidden'); tt.setAttribute('visibility', 'hidden'); sembunyiTip(); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); pilih(Math.round(((e.clientX - r.left) * W / r.width - pl) / lebar)); });
@@ -428,7 +465,7 @@ function gambarHari() {
   const el = $('grafikHari'); if (!el) return;
   const NAMA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], urut = [1, 2, 3, 4, 5, 6, 0];
   const jum = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0];
-  deretHarian(TREN.m, 56, 0).forEach(p => { if (p.n === null) return; jum[p.d.getDay()] += p.n; n[p.d.getDay()]++; });
+  deretHarian(TREN.m, 56, 0).forEach(p => { if (p.n === null || p.kira) return; jum[p.d.getDay()] += p.n; n[p.d.getDay()]++; });
   const rata = urut.map(h => ({ h: h, v: n[h] ? Math.round(jum[h] / n[h] * 10) / 10 : 0 }));
   const W = Math.max(280, Math.round(el.clientWidth)), H = 190, pl = 6, pr = 6, pt = 24, pb = 26;
   const maks = Math.max(1, ...rata.map(r => r.v)), kol = (W - pl - pr) / 7, bw = Math.min(46, kol * 0.58), dasar = H - pb;
@@ -563,39 +600,95 @@ function renderAjuan() {
     ${D.length ? D.map(kartu).join('') : '<div class="d-kosong">Tidak ada game yang disembunyikan.</div>'}`;
 }
 
-/* ================= KREATOR & SEKOLAH ================= */
-const K = { q: '' };
+/* ================= KREATOR (mode: kreator / sekolah saja) ================= */
+const K = { q: '', mode: 'kreator', kat: '', fase: '', kontak: '', urut: 'karya' };
 function kelompok(kunci) {
   const m = {};
   GAMES.forEach(g => {
     const nama = String(g[kunci] || '').trim(); if (kosongIsi(nama)) return;
     const k = kunciNama(nama);
-    const x = m[k] || (m[k] = { nama: nama, karya: 0, tayang: 0, klik: 0, terbaru: 0, lain: {} });
+    const x = m[k] || (m[k] = { nama: nama, karya: 0, tayang: 0, klik: 0, terbaru: 0, lain: {}, kat: {}, fase: {}, wa: '' });
     x.karya++; if (!g.sembunyi) { x.tayang++; x.klik += g.clicks; }
     x.terbaru = Math.max(x.terbaru, g.waktu);
+    x.kat[g.kategori] = 1; x.fase[g.fase] = 1;
+    if (!x.wa) x.wa = waGame(g);
     const lain = String(kunci === 'creator' ? g.sekolah : g.creator).trim();
     if (!kosongIsi(lain)) x.lain[lain] = (x.lain[lain] || 0) + 1;
   });
   return Object.keys(m).map(k => m[k]);
 }
+// Daftar kreator lengkap dengan email (dari karya mana pun milik orang yang sama) & wilayah profil.
+function daftarKreator() {
+  const em = {}; GAMES.forEach(g => { const e = emailGame(g), k = kunciOrang(g.creator); if (e && k && !em[k]) em[k] = e; });
+  const kr = kelompok('creator');
+  kr.forEach(x => { x.email = em[kunciOrang(x.nama)] || ''; const p = KONTRIBUTOR.find(k => k.kunci === x.email); x.wilayah = p ? [[p.jenjang, p.status].filter(Boolean).join(' '), p.kabkota].filter(Boolean).join(' · ') : ''; });
+  return kr;
+}
+const URUT_KREATOR = { karya: ['Karya terbanyak', (a, b) => b.karya - a.karya || b.klik - a.klik], klik: ['Paling sering dimainkan', (a, b) => b.klik - a.klik || b.karya - a.karya],
+  terbaru: ['Karya terbaru', (a, b) => b.terbaru - a.terbaru], nama: ['Nama A–Z', (a, b) => a.nama.localeCompare(b.nama, 'id')] };
+const KONTAK_KREATOR = { '': 'Semua kontak', email: '✉️ Punya email', belum: '⚠️ Belum punya email', wa: '💬 Hanya WhatsApp' };
+// Catatan lokal "sudah dikirimi WA" (di perangkat admin ini saja) supaya tahu siapa yang sudah dihubungi.
+const waTerkirim = () => { try { return JSON.parse(localStorage.getItem('yukmain_wa_kreator') || '{}'); } catch (e) { return {}; } };
+function tombolWA(x, kecil) {
+  if (!x.wa) return '';
+  const t = waTerkirim()[kunciOrang(x.nama)];
+  return `<button type="button" class="btn btn-sm ${kecil ? 'btn-ghost' : 'btn-wa'}" data-act="wa-kreator" data-v="${esc(x.nama)}" title="Kirim pesan WhatsApp">${ic('wa')} WA</button>${t ? `<small class="d-wa-sudah" title="Sudah dikirimi WA">✓ ${esc(tglPendek(new Date(t)))}</small>` : ''}`;
+}
+function bukaWAKreator(nama) {
+  const x = daftarKreator().find(k => kunciNama(k.nama) === kunciNama(nama)); if (!x || !x.wa) { toast('Nomor WhatsApp kreator ini tidak ditemukan.'); return; }
+  const situs = location.origin.indexOf('localhost') !== -1 ? 'https://yukmain.id' : location.origin;
+  const teks = `Halo ${x.nama} 👋
+Saya admin ${CONFIG.NAMA} (${situs.replace(/^https?:\/\//, '')}). Terima kasih, ${fmt(x.tayang)} karya Anda sudah tayang di portal${x.klik ? ' dan sudah dimainkan ' + fmt(x.klik) + ' kali' : ''} 🎉
+
+Sekarang setiap kreator punya *laman akun* sendiri:
+${situs}/akun/
+
+Silakan masuk dengan akun Google untuk melihat karya & statistik Anda, melengkapi data diri, dan mengajukan karya baru. Setelah itu kabar berikutnya bisa kami kirim lewat email.
+
+Terima kasih 🙏`;
+  bukaDialog('💬 Kirim WhatsApp ke kreator', `
+    <p class="catatan">Ke <b>${esc(x.nama)}</b> · +${esc(x.wa)}${x.email ? ' · sudah punya email ' + esc(x.email) : ' · <b>belum punya email</b>'}. Pesan boleh diubah dulu.</p>
+    <div class="field"><label for="waIsi">Pesan</label><textarea id="waIsi" class="input" rows="11">${esc(teks)}</textarea></div>
+    <div class="d-tombol-baris"><a class="btn btn-sm btn-wa" id="waKirim" target="_blank" rel="noopener noreferrer" href="#">${ic('wa')} Buka WhatsApp</a><button type="button" class="btn btn-ghost btn-sm" data-act="tutup-dialog">Batal</button></div>`);
+  const kini = () => { $('waKirim').href = 'https://wa.me/' + x.wa + '?text=' + encodeURIComponent($('waIsi').value); };
+  $('waIsi').addEventListener('input', kini); kini();
+  $('waKirim').addEventListener('click', () => {
+    const w = waTerkirim(); w[kunciOrang(x.nama)] = Date.now(); localStorage.setItem('yukmain_wa_kreator', JSON.stringify(w));
+    setTimeout(() => { tutupDialog(); if (bagianAktif() === 'kreator') renderKreator(); }, 300);
+  });
+}
 function renderKreator() {
-  const q = K.q.toLowerCase().trim(), cocok = x => !q || (x.nama + ' ' + Object.keys(x.lain).join(' ') + ' ' + (x.email || '')).toLowerCase().indexOf(q) !== -1;
-  const kr = kelompok('creator').sort((a, b) => b.karya - a.karya || b.klik - a.klik), sk = kelompok('sekolah').sort((a, b) => b.karya - a.karya || b.klik - a.klik);
-  const bulanIni = kelompok('creator').map(x => Object.assign({}, x, { baru: GAMES.filter(g => kunciNama(g.creator) === kunciNama(x.nama) && Date.now() - g.waktu < 30 * HARI).length })).filter(x => x.baru).sort((a, b) => b.baru - a.baru)[0];
+  const q = K.q.toLowerCase().trim(), sekolahSaja = K.mode === 'sekolah';
+  const cocok = x => (!q || (x.nama + ' ' + Object.keys(x.lain).join(' ') + ' ' + (x.email || '') + ' ' + (x.wilayah || '')).toLowerCase().indexOf(q) !== -1)
+    && (!K.kat || x.kat[K.kat]) && (!K.fase || x.fase[K.fase])
+    && (sekolahSaja || !K.kontak || (K.kontak === 'email' ? !!x.email : K.kontak === 'belum' ? !x.email : !x.email && !!x.wa));
+  const urut = (URUT_KREATOR[K.urut] || URUT_KREATOR.karya)[1];
+  const kr = daftarKreator().sort(URUT_KREATOR.karya[1]), sk = kelompok('sekolah').sort(URUT_KREATOR.karya[1]);
+  const bulanIni = kr.map(x => Object.assign({}, x, { baru: GAMES.filter(g => kunciNama(g.creator) === kunciNama(x.nama) && Date.now() - g.waktu < 30 * HARI).length })).filter(x => x.baru).sort((a, b) => b.baru - a.baru)[0];
   const terbanyakMain = kr.slice().sort((a, b) => b.klik - a.klik)[0];
   const utama = o => { const k = Object.keys(o).sort((a, b) => o[b] - o[a]); return k.length ? k[0] + (k.length > 1 ? ' +' + (k.length - 1) : '') : '-'; };
-  const em = {}; GAMES.forEach(g => { const e = emailGame(g), k = kunciOrang(g.creator); if (e && k && !em[k]) em[k] = e; });
-  kr.forEach(x => { x.email = em[kunciOrang(x.nama)] || ''; const p = KONTRIBUTOR.find(k => k.kunci === x.email); x.wilayah = p ? [[p.jenjang, p.status].filter(Boolean).join(' '), p.kabkota].filter(Boolean).join(' · ') : ''; });
-  const nEmail = kr.filter(x => x.email).length, tanpaEmail = kr.filter(x => !x.email);
+  const nEmail = kr.filter(x => x.email).length, tanpaEmail = kr.filter(x => !x.email), nWA = tanpaEmail.filter(x => x.wa).length;
   RAPIKAN = saranRapikan();
   const namaUnik = Object.keys(GAMES.reduce((o, g) => { if (!kosongIsi(g.creator)) o[String(g.creator).trim()] = 1; return o; }, {})).sort((a, b) => a.localeCompare(b, 'id'));
-  const tabel = (list, kolomLain, judulLain, pakaiEmail) => `<div class="d-tabel-wadah"><table class="d-tabel">
-    <thead><tr><th>Nama</th><th>${judulLain}</th>${pakaiEmail ? '<th>Email</th>' : ''}<th class="kanan">Karya</th><th class="kanan">Dimainkan</th><th>Karya terbaru</th></tr></thead>
-    <tbody>${list.filter(cocok).map(x => `<tr><td><button type="button" class="d-link tebal" data-act="cari-game" data-v="${esc(x.nama)}">${esc(x.nama)}</button></td>
-      <td data-l="${judulLain}">${esc(kolomLain(x))}${x.wilayah ? `<small class="d-wilayah">${esc(x.wilayah)}</small>` : ''}</td>
-      ${pakaiEmail ? `<td data-l="Email"><span class="d-email-sel">${x.email ? esc(x.email) : '<small class="redup-teks">belum ada</small>'}<button type="button" class="d-link" data-act="email-kreator" data-v="${esc(x.nama)}" title="Pasang / ganti email">✏️</button></span></td>` : ''}
+  const daftar = (sekolahSaja ? sk : kr).filter(cocok).sort(urut), total = sekolahSaja ? sk.length : kr.length;
+  const tabelKreator = () => `<div class="d-tabel-wadah"><table class="d-tabel">
+    <thead><tr><th>Nama</th><th>Sekolah</th><th>Kontak</th><th class="kanan">Karya</th><th class="kanan">Dimainkan</th><th>Karya terbaru</th></tr></thead>
+    <tbody>${daftar.map(x => `<tr><td><button type="button" class="d-link tebal" data-act="cari-game" data-v="${esc(x.nama)}">${esc(x.nama)}</button></td>
+      <td data-l="Sekolah">${esc(utama(x.lain))}${x.wilayah ? `<small class="d-wilayah">${esc(x.wilayah)}</small>` : ''}</td>
+      <td data-l="Kontak"><span class="d-email-sel">${x.email ? esc(x.email) : '<small class="redup-teks">email belum ada</small>'}<button type="button" class="d-link" data-act="email-kreator" data-v="${esc(x.nama)}" title="Pasang / ganti email">✏️</button></span>${x.wa ? `<span class="d-wa-sel">${tombolWA(x, true)}</span>` : ''}</td>
       <td data-l="Karya" class="kanan">${fmt(x.karya)}${x.karya !== x.tayang ? ` <small>(${fmt(x.tayang)} tayang)</small>` : ''}</td>
-      <td data-l="Dimainkan" class="kanan">${fmt(x.klik)}</td><td data-l="Terbaru">${esc(tgl(x.terbaru))}</td></tr>`).join('') || `<tr><td colspan="${pakaiEmail ? 6 : 5}" class="d-kosong">Tidak ditemukan.</td></tr>`}</tbody></table></div>`;
+      <td data-l="Dimainkan" class="kanan">${fmt(x.klik)}</td><td data-l="Terbaru">${esc(tgl(x.terbaru))}</td></tr>`).join('') || '<tr><td colspan="6" class="d-kosong">Tidak ada kreator yang cocok dengan filter.</td></tr>'}</tbody></table></div>`;
+  const tabelSekolah = () => `<div class="d-tabel-wadah"><table class="d-tabel">
+    <thead><tr><th>Sekolah / instansi</th><th>Kreator</th><th class="kanan">Karya</th><th class="kanan">Dimainkan</th><th>Karya terbaru</th></tr></thead>
+    <tbody>${daftar.map(x => `<tr><td><button type="button" class="d-link tebal" data-act="cari-game" data-v="${esc(x.nama)}">${esc(x.nama)}</button></td>
+      <td data-l="Kreator">${esc(Object.keys(x.lain).sort((a, b) => x.lain[b] - x.lain[a]).join(', ') || '-')}</td>
+      <td data-l="Karya" class="kanan">${fmt(x.karya)}${x.karya !== x.tayang ? ` <small>(${fmt(x.tayang)} tayang)</small>` : ''}</td>
+      <td data-l="Dimainkan" class="kanan">${fmt(x.klik)}</td><td data-l="Terbaru">${esc(tgl(x.terbaru))}</td></tr>`).join('') || '<tr><td colspan="5" class="d-kosong">Tidak ada sekolah yang cocok dengan filter.</td></tr>'}</tbody></table></div>`;
+  const pilih = (kunci, opsi, label) => `<select class="input" data-kr="${kunci}" aria-label="${esc(label)}">${Object.keys(opsi).map(v => `<option value="${esc(v)}"${K[kunci] === v ? ' selected' : ''}>${esc(opsi[v])}</option>`).join('')}</select>`;
+  const opsiKat = { '': 'Semua kategori' }; KATEGORI.forEach(k => { opsiKat[k.n] = k.i + ' ' + k.n; });
+  const opsiFase = { '': 'Semua jenjang' }; FASE.forEach(f => { opsiFase[f.k] = f.i + ' ' + f.j; });
+  const opsiUrut = {}; Object.keys(URUT_KREATOR).forEach(k => { opsiUrut[k] = '↕ ' + URUT_KREATOR[k][0]; });
+  const adaFilter = K.q || K.kat || K.fase || (!sekolahSaja && K.kontak);
   $('b-kreator').innerHTML = (VERSI && VERSI < 3 ? `<div class="info-box d-peringatan" style="margin-bottom:16px">🔧 <b>Code.gs versi 3 belum dipasang.</b> Rapikan data, email kreator, dan login Google aktif setelah Code.gs diperbarui & di-deploy ulang.</div>` : '') + `
     <div class="d-angka-grid">
       ${kartuAngka('👩‍🏫', fmt(kr.length), 'Kreator', 'yang karyanya ada di portal')}
@@ -603,7 +696,25 @@ function renderKreator() {
       ${kartuAngka('🏆', bulanIni ? esc(bulanIni.nama) : '-', 'Kreator bulan ini', bulanIni ? fmt(bulanIni.baru) + ' karya dalam 30 hari' : 'belum ada karya baru 30 hari terakhir')}
       ${kartuAngka('🔥', terbanyakMain ? esc(terbanyakMain.nama) : '-', 'Karya paling sering dimainkan', terbanyakMain ? fmt(terbanyakMain.klik) + 'x dimainkan' : '')}
     </div>
+    <div class="d-alat d-alat-kreator">
+      <div class="d-segmen" role="group" aria-label="Tampilkan"><button type="button" data-act="kr-mode" data-v="kreator" aria-pressed="${!sekolahSaja}">👩‍🏫 Kreator</button><button type="button" data-act="kr-mode" data-v="sekolah" aria-pressed="${sekolahSaja}">🏫 Sekolah saja</button></div>
+      <input type="search" class="input" id="kCari" placeholder="${sekolahSaja ? 'Cari sekolah atau nama kreator…' : 'Cari nama, sekolah, email, atau kota…'}" value="${esc(K.q)}" aria-label="Cari">
+    </div>
+    <div class="d-alat">
+      ${pilih('kat', opsiKat, 'Kategori karya')}${pilih('fase', opsiFase, 'Jenjang karya')}${sekolahSaja ? '' : pilih('kontak', KONTAK_KREATOR, 'Kontak')}${pilih('urut', opsiUrut, 'Urutkan')}
+      ${adaFilter ? '<button type="button" class="btn btn-sm btn-ghost" data-act="kr-reset">✕ Hapus filter</button>' : ''}
+    </div>
+    <p class="catatan" style="margin-bottom:12px">${fmt(daftar.length)} dari ${fmt(total)} ${sekolahSaja ? 'sekolah' : 'kreator'}. Klik nama untuk melihat semua karyanya.</p>
+    <div class="d-kartu"><h3>${sekolahSaja ? '🏫 Sekolah / instansi' : '👩‍🏫 Kreator'}</h3>${sekolahSaja ? tabelSekolah() : tabelKreator()}</div>
     <div class="d-dua">
+      ${sekolahSaja ? '' : `<div class="d-kartu">
+        <h3>✉️ Email & WhatsApp kreator <small>${fmt(nEmail)} dari ${fmt(kr.length)} kreator punya email</small></h3>
+        <p class="catatan">Email dipakai untuk login Google kontributor dan untuk mengabari kreator. <b>Sinkronkan</b> mengambil email dari kolom kontak, lalu memasangnya ke semua karya milik kreator yang sama.</p>
+        <div class="d-tombol-baris"><button type="button" class="btn btn-sm btn-soft" data-act="sinkron-email">🔄 Sinkronkan email</button><button type="button" class="btn btn-sm btn-primary" data-act="email-massal"${nEmail ? '' : ' disabled'}>📨 Kirim email ke kreator</button></div>
+        ${KUOTA_EMAIL >= 0 ? `<p class="catatan" style="margin-top:8px">Sisa kuota email hari ini: <b>${fmt(KUOTA_EMAIL)}</b> (akun Gmail biasa ±100 per hari).</p>` : ''}
+        ${tanpaEmail.length ? `<p class="catatan" style="margin-top:12px"><b>Belum punya email (${tanpaEmail.length}${nWA ? ', ' + nWA + ' punya WhatsApp' : ''}):</b> kirim WA agar mereka masuk ke laman akun dengan Google, atau pasang emailnya dengan ✏️.</p>
+          <ul class="d-tanpa-email">${tanpaEmail.sort((a, b) => !!b.wa - !!a.wa || b.karya - a.karya).slice(0, 30).map(x => `<li><span>${esc(x.nama)} <small>${fmt(x.karya)} karya</small></span><span class="d-tombol-baris">${tombolWA(x)}<button type="button" class="btn btn-sm btn-ghost" data-act="email-kreator" data-v="${esc(x.nama)}">✏️ Email</button></span></li>`).join('')}</ul>` : ''}
+      </div>`}
       <div class="d-kartu">
         <h3>🧹 Rapikan nama & sekolah <small>${RAPIKAN.length ? RAPIKAN.length + ' saran perbaikan' : 'semua sudah rapi'}</small></h3>
         ${RAPIKAN.length ? `<p class="catatan">Ejaan yang berbeda-beda untuk orang / sekolah yang sama. Centang yang ingin diperbaiki; tulisan tujuan boleh diubah dulu.</p>
@@ -625,21 +736,67 @@ function renderKreator() {
           <button type="button" class="btn btn-sm btn-soft" data-act="gabung-kreator">🔗 Gabungkan</button>
         </details>
       </div>
-      <div class="d-kartu">
-        <h3>✉️ Email kreator <small>${fmt(nEmail)} dari ${fmt(kr.length)} kreator punya email</small></h3>
-        <p class="catatan">Email dipakai untuk login Google kontributor dan untuk mengabari kreator. <b>Sinkronkan</b> mengambil email dari kolom kontak, lalu memasangnya ke semua karya milik kreator yang sama.</p>
-        <div class="d-tombol-baris"><button type="button" class="btn btn-sm btn-soft" data-act="sinkron-email">🔄 Sinkronkan email</button><button type="button" class="btn btn-sm btn-primary" data-act="email-massal"${nEmail ? '' : ' disabled'}>📨 Kirim email ke kreator</button></div>
-        ${KUOTA_EMAIL >= 0 ? `<p class="catatan" style="margin-top:8px">Sisa kuota email hari ini: <b>${fmt(KUOTA_EMAIL)}</b> (akun Gmail biasa ±100 per hari).</p>` : ''}
-        ${tanpaEmail.length ? `<p class="catatan" style="margin-top:12px"><b>Belum punya email (${tanpaEmail.length}):</b> biasanya dulu mengisi WhatsApp. Tanyakan emailnya, lalu pasang dengan ✏️.</p>
-          <ul class="d-tanpa-email">${tanpaEmail.slice(0, 12).map(x => `<li><span>${esc(x.nama)} <small>${fmt(x.karya)} karya</small></span><button type="button" class="btn btn-sm btn-ghost" data-act="email-kreator" data-v="${esc(x.nama)}">✏️ Pasang email</button></li>`).join('')}</ul>` : ''}
-      </div>
-    </div>
-    <div class="d-alat"><input type="search" class="input" id="kCari" placeholder="Cari nama kreator, sekolah, atau email…" value="${esc(K.q)}" aria-label="Cari kreator atau sekolah"></div>
-    <p class="catatan" style="margin-bottom:12px">Klik nama untuk melihat semua gamenya.</p>
-    <div class="d-kartu"><h3>👩‍🏫 Kreator</h3>${tabel(kr, x => utama(x.lain), 'Sekolah', true)}</div>
-    <div class="d-kartu"><h3>🏫 Sekolah / instansi</h3>${tabel(sk, x => Object.keys(x.lain).length + ' kreator', 'Kreator')}</div>`;
+    </div>`;
   const inp = $('kCari');
   inp.addEventListener('input', () => { K.q = inp.value; const pos = inp.selectionStart; renderKreator(); const b = $('kCari'); b.focus(); try { b.setSelectionRange(pos, pos); } catch (e) {} });
+  document.querySelectorAll('#b-kreator [data-kr]').forEach(s => s.addEventListener('change', () => { K[s.dataset.kr] = s.value; renderKreator(); }));
+}
+
+/* ================= LOKASI PENGUNJUNG (Code.gs v5) =================
+   Lokasi perkiraan dari alamat IP (dicari di browser pengunjung lewat GeoJS). Server hanya menyimpan
+   jumlah kunjungan per bulan per kota; nama provinsi dari layanan itu berbahasa Inggris → diterjemahkan. */
+const LOK = { r: 'semua', q: '' };
+const PROV_ID = { 'Aceh': 'Aceh', 'North Sumatra': 'Sumatera Utara', 'West Sumatra': 'Sumatera Barat', 'Riau': 'Riau', 'Riau Islands': 'Kepulauan Riau', 'Jambi': 'Jambi',
+  'South Sumatra': 'Sumatera Selatan', 'Bangka-Belitung Islands': 'Kepulauan Bangka Belitung', 'Bangka–Belitung Islands': 'Kepulauan Bangka Belitung', 'Bangka Belitung Islands': 'Kepulauan Bangka Belitung',
+  'Bengkulu': 'Bengkulu', 'Lampung': 'Lampung', 'Jakarta': 'DKI Jakarta', 'Special Capital Region of Jakarta': 'DKI Jakarta', 'Banten': 'Banten', 'West Java': 'Jawa Barat',
+  'Central Java': 'Jawa Tengah', 'Yogyakarta': 'DI Yogyakarta', 'Special Region of Yogyakarta': 'DI Yogyakarta', 'East Java': 'Jawa Timur', 'Bali': 'Bali',
+  'West Nusa Tenggara': 'Nusa Tenggara Barat', 'East Nusa Tenggara': 'Nusa Tenggara Timur', 'West Kalimantan': 'Kalimantan Barat', 'Central Kalimantan': 'Kalimantan Tengah',
+  'South Kalimantan': 'Kalimantan Selatan', 'East Kalimantan': 'Kalimantan Timur', 'North Kalimantan': 'Kalimantan Utara', 'North Sulawesi': 'Sulawesi Utara', 'Gorontalo': 'Gorontalo',
+  'Central Sulawesi': 'Sulawesi Tengah', 'West Sulawesi': 'Sulawesi Barat', 'South Sulawesi': 'Sulawesi Selatan', 'Southeast Sulawesi': 'Sulawesi Tenggara', 'Maluku': 'Maluku',
+  'North Maluku': 'Maluku Utara', 'Papua': 'Papua', 'West Papua': 'Papua Barat', 'Southwest Papua': 'Papua Barat Daya', 'Central Papua': 'Papua Tengah', 'Highland Papua': 'Papua Pegunungan', 'South Papua': 'Papua Selatan' };
+const namaProv = w => PROV_ID[w] || String(w || '').replace(/^Province of /i, '').trim() || 'Tidak diketahui';
+let namaNegaraId = null;
+const namaNegara = (kode, n) => { try { namaNegaraId = namaNegaraId || new Intl.DisplayNames(['id'], { type: 'region' }); return namaNegaraId.of(kode) || n; } catch (e) { return n || kode; } };
+const bendera = kode => /^[A-Z]{2}$/.test(kode) ? String.fromCodePoint(...[...kode].map(c => 127397 + c.charCodeAt(0))) : '🏳️';
+function renderLokasi() {
+  const b = $('b-lokasi');
+  if (VERSI < 5) { b.innerHTML = '<div class="info-box d-peringatan">🔧 <b>Code.gs versi 5 belum dipasang.</b> Lokasi pengunjung mulai dicatat setelah Code.gs terbaru di-deploy.</div>'; return; }
+  const kini = new Date(), bln = m => { const d = new Date(kini.getFullYear(), kini.getMonth() - m, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const batas = { bulan: bln(0), '3': bln(2), '12': bln(11), semua: '' }[LOK.r] || '';
+  const D = LOKASI.filter(x => !batas || x.bulan >= batas), total = D.reduce((s, x) => s + x.n, 0);
+  const RENTANG_LOK = [['bulan', 'Bulan ini'], ['3', '3 bulan'], ['12', '12 bulan'], ['semua', 'Semua']];
+  const pilihan = `<div class="d-alat"><div class="d-segmen" role="group" aria-label="Rentang waktu">${RENTANG_LOK.map(r => `<button type="button" data-act="lok-r" data-v="${r[0]}" aria-pressed="${LOK.r === r[0]}">${r[1]}</button>`).join('')}</div></div>`;
+  const catatan = '<p class="catatan">📍 Lokasi adalah <b>perkiraan dari alamat internet</b> pengunjung, tingkat provinsi/kota. Pengguna data seluler kadang tercatat di kota besar terdekat. Dicatat sejak Code.gs versi 5; satu perangkat dicek ulang tiap 7 hari. Alamat IP tidak disimpan.</p>';
+  if (!D.length) { b.innerHTML = pilihan + `<div class="d-kosong">🌏 Belum ada data lokasi${batas ? ' pada rentang ini' : ''}. Data muncul setelah ada kunjungan baru ke portal.</div>` + catatan; return; }
+  const kelompokkan = (list, kunci, label) => { const o = {}; list.forEach(x => { const k = kunci(x); const y = o[k] || (o[k] = { l: label(x), n: 0, unik: 0, v: k }); y.n += x.n; y.unik += x.unik; }); return Object.values(o).sort((p, q) => q.n - p.n); };
+  const negara = kelompokkan(D, x => x.kode, x => bendera(x.kode) + ' ' + namaNegara(x.kode, x.negara));
+  const ID = D.filter(x => x.kode === 'ID'), nID = ID.reduce((s, x) => s + x.n, 0);
+  const prov = kelompokkan(ID, x => namaProv(x.wilayah), x => namaProv(x.wilayah));
+  const kota = kelompokkan(D, x => x.kode + '|' + x.wilayah + '|' + x.kota, x => (x.kota || '(kota tidak diketahui)') + (x.kode === 'ID' ? ', ' + namaProv(x.wilayah) : ', ' + namaNegara(x.kode, x.negara)));
+  const potong = (L, n) => L.length > n ? L.slice(0, n).concat([{ l: 'Lainnya (' + (L.length - n) + ')', n: L.slice(n).reduce((s, x) => s + x.n, 0) }]) : L;
+  const q = LOK.q.toLowerCase().trim(), kotaCari = kota.filter(x => !q || x.l.toLowerCase().indexOf(q) !== -1);
+  const teratas = prov[0];
+  b.innerHTML = pilihan + `
+    <div class="d-angka-grid">
+      ${kartuAngka('👀', fmt(total), 'Kunjungan tercatat', 'dengan lokasi')}
+      ${kartuAngka('📍', rapiPersen(nID, total) + '%', 'Dari Indonesia', fmt(prov.length) + ' provinsi · ' + fmt(kelompokkan(ID, x => x.wilayah + '|' + x.kota, x => x.kota).length) + ' kota')}
+      ${kartuAngka('🌏', fmt(negara.length), 'Negara', negara.length > 1 ? 'termasuk luar negeri' : 'semua dari satu negara')}
+      ${kartuAngka('🏆', teratas ? esc(teratas.l) : '-', 'Provinsi teramai', teratas ? fmt(teratas.n) + ' kunjungan' : '')}
+    </div>
+    <div class="d-dua">
+      <div class="d-kartu"><h3>🗺️ Provinsi asal pengunjung <small>Indonesia</small></h3>${lolipop(potong(prov, 12), 'kunjungan')}
+        ${tabelMini(['Provinsi', 'Kunjungan', 'Pengunjung baru'], prov.map(x => [x.l, x.n, x.unik]))}</div>
+      <div class="d-kartu"><h3>🌏 Negara</h3>${donat(lipatLainnya(negara), 'kunjungan', 'kunjungan')}
+        ${tabelMini(['Negara', 'Kunjungan', 'Pengunjung baru'], negara.map(x => [x.l, x.n, x.unik]))}</div>
+    </div>
+    <div class="d-kartu"><h3>🏙️ Kota / kabupaten teratas</h3>${lolipop(potong(kota, 15), 'kunjungan')}</div>
+    <div class="d-kartu"><h3>📋 Semua lokasi <small>${fmt(kota.length)} kota</small></h3>
+      <div class="d-alat"><input type="search" class="input" id="lokCari" placeholder="Cari kota, provinsi, atau negara…" value="${esc(LOK.q)}" aria-label="Cari lokasi"></div>
+      <div class="d-tabel-wadah"><table class="d-tabel"><thead><tr><th>Kota / kabupaten</th><th class="kanan">Kunjungan</th><th class="kanan">Pengunjung baru</th><th class="kanan">Bagian</th></tr></thead>
+      <tbody>${kotaCari.slice(0, 300).map(x => `<tr><td>${esc(x.l)}</td><td class="kanan">${fmt(x.n)}</td><td class="kanan">${fmt(x.unik)}</td><td class="kanan">${rapiPersen(x.n, total)}%</td></tr>`).join('') || '<tr><td colspan="4" class="d-kosong">Tidak ditemukan.</td></tr>'}</tbody></table></div></div>
+    ${catatan}`;
+  const inp = $('lokCari');
+  inp.addEventListener('input', () => { LOK.q = inp.value; const pos = inp.selectionStart; renderLokasi(); const c = $('lokCari'); c.focus(); try { c.setSelectionRange(pos, pos); } catch (e) {} });
 }
 
 /* ================= TAHAP 3: RAPIKAN DATA, EMAIL, BANNER ================= */
@@ -1023,13 +1180,13 @@ function gambarKalender() {
   const kotak = L.map((p, i) => {
     const kol = Math.floor(i / 7), bar = i % 7, x0 = kiri + kol * jarak, y0 = atas + bar * jarak, t = tingkat(p.n);
     if (bar === 0 && p.d.getMonth() !== bulanLalu) { bulanLalu = p.d.getMonth(); if (kol < minggu - 1) lb += `<text class="g-sumbu" x="${x0}" y="12">${p.d.toLocaleDateString('id-ID', { month: 'short' })}</text>`; }
-    return `<rect class="g-sel t${t}" x="${x0}" y="${y0}" width="${sel}" height="${sel}" rx="3" tabindex="-1"
-      data-tip="${esc(p.d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }))}" data-nilai="${p.n === null ? 'belum ada data' : fmt(p.n) + ' ' + esc(METRIK[TREN.m][1])}"/>`;
+    return `<rect class="g-sel t${t}${p.kira ? ' kira' : ''}" x="${x0}" y="${y0}" width="${sel}" height="${sel}" rx="3" tabindex="-1"
+      data-tip="${esc(p.d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }))}" data-nilai="${p.n === null ? 'belum ada data' : (p.kira ? '≈ ' : '') + fmt(p.n) + ' ' + esc(METRIK[TREN.m][1]) + (p.kira ? ' (perkiraan)' : '')}"/>`;
   }).join('');
   const leg = [0, 1, 2, 3, 4].map(t => `<rect class="g-sel t${t}" x="${W - 120 + t * 16}" y="${H - 16}" width="12" height="12" rx="3"/>`).join('');
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Peta panas ${esc(METRIK[TREN.m][1])} per hari selama 26 minggu">
     ${lb}${[0, 2, 4].map(b => `<text class="g-sumbu" x="0" y="${atas + b * jarak + sel - 2}">${HARI_P[b]}</text>`).join('')}${kotak}
-    <text class="g-sumbu" x="${W - 128}" y="${H - 6}" text-anchor="end">Sepi</text>${leg}<text class="g-sumbu" x="${W - 36}" y="${H - 6}">Ramai</text></svg>`;
+    <text class="g-sumbu" x="${W - 128}" y="${H - 6}" text-anchor="end">Sepi</text>${leg}<text class="g-sumbu" x="${W - 36}" y="${H - 6}">Ramai</text>${L.some(p => p.kira) ? `<rect class="g-sel t1 kira" x="${kiri}" y="${H - 16}" width="12" height="12" rx="3"/><text class="g-sumbu" x="${kiri + 18}" y="${H - 6}">perkiraan (sebelum pencatatan harian)</text>` : ''}</svg>`;
 }
 const LABEL_FASE = { 'Fase Fondasi': 'PAUD', 'Fase A': 'SD 1-2', 'Fase B': 'SD 3-4', 'Fase C': 'SD 5-6', 'Fase D': 'SMP', 'Fase E': 'SMA 10', 'Fase F': 'SMA 11-12', Umum: 'Umum' };
 // Kolom vertikal per fase (urutan jenjang tetap, bukan diurutkan besar-kecil).
@@ -1625,6 +1782,10 @@ document.addEventListener('click', e => {
     case 'gabung-kreator': gabungKreator(); break;
     case 'sinkron-email': sinkronEmail(el); break;
     case 'email-kreator': aturEmailKreator(v); break;
+    case 'wa-kreator': bukaWAKreator(v); break;
+    case 'kr-mode': K.mode = v; renderKreator(); break;
+    case 'lok-r': LOK.r = v; renderLokasi(); break;
+    case 'kr-reset': Object.assign(K, { q: '', kat: '', fase: '', kontak: '' }); renderKreator(); break;
     case 'email-massal': bukaEmailMassal(); break;
     case 'kabari-email': bukaKabariEmail(id, v); break;
     case 'kabari-template': { const g = cariGame(id), t = g && templateKabari(g, v); if (!t) break; $('kbSubjek').value = t.s; $('kbIsi').value = t.t; $('kbIsi').dispatchEvent(new Event('input')); document.querySelectorAll('[data-act="kabari-template"]').forEach(x => x.setAttribute('aria-pressed', x === el)); break; }

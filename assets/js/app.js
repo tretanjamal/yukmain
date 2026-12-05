@@ -68,13 +68,29 @@ async function kirimApi(p) {
   } catch (e) { return null; }
 }
 
+// Lokasi perkiraan dari alamat IP (layanan GeoJS). Hanya negara/provinsi/kota yang dikirim ke server Yuk Main — IP tidak disimpan.
+async function lokasiPengunjung() {
+  const c = baca('yukmain_lokasi', null);
+  if (c && c.t > Date.now() - 7 * 864e5) return c.l;
+  try {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, batas = setTimeout(() => ac && ac.abort(), 3000);
+    const r = await fetch('https://get.geojs.io/v1/ip/geo.json', ac ? { signal: ac.signal } : {}); clearTimeout(batas);
+    const j = await r.json();
+    if (!j || !/^[A-Z]{2}$/.test(String(j.country_code || ''))) return null;
+    const l = { negara: String(j.country || ''), kode: String(j.country_code), wilayah: String(j.region || ''), kota: String(j.city || '') };
+    simpan('yukmain_lokasi', { t: Date.now(), l: l });
+    return l;
+  } catch (e) { return null; }
+}
+
 async function initData() {
   try { localStorage.removeItem('eduplay_games_data_v1'); } catch (e) {}
   const cache = baca(KUNCI.games, null);
   if (Array.isArray(cache) && cache.length) { GAMES = cache.map(normalGame); renderSemua(); Pemuat.selesai(terlihat().length); }
   if (!sessionStorage.getItem('eduplay_visited')) {
     sessionStorage.setItem('eduplay_visited', '1');
-    kirimApi({ action: 'visit', unik: !localStorage.getItem(KUNCI.pernah) });   // unik = pertama kali dari perangkat ini
+    const unik = !localStorage.getItem(KUNCI.pernah);                            // unik = pertama kali dari perangkat ini
+    lokasiPengunjung().then(l => kirimApi(Object.assign({ action: 'visit', unik: unik }, l ? { lokasi: l } : {})));
     try { localStorage.setItem(KUNCI.pernah, '1'); } catch (e) {}
   }
   try {
