@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Memuat karya… — Yuk Main</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4F46E5">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <style>
+    html,body{margin:0;height:100%;background:#0F1020;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+    body{display:flex;flex-direction:column}
+    .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#17182B;color:#EDEDF7;font-size:.9rem}
+    .bar a{color:#A5A8FF;font-weight:700;text-decoration:none}
+    .bar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar button{background:#282A45;color:#EDEDF7;border:0;border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer}
+    iframe{flex:1;width:100%;border:0;background:#fff}
+    .pesan{flex:1;display:grid;place-items:center;color:#AEADC6;text-align:center;padding:24px;line-height:1.6}
+    .pesan a{color:#A5A8FF}
+    body.tertanam .bar{display:none}
+  </style>
+</head>
+<body>
+  <div class="bar"><a href="../">← Yuk Main</a><b id="judul">Memuat karya…</b><button id="penuh" type="button">⛶ Layar penuh</button></div>
+  <div class="pesan" id="pesan">⏳ Memuat karya…</div>
+  <script src="../assets/js/config.js?v=29"></script>
+  <script>
+  (function () {
+    'use strict';
+    // Karya berupa file HTML diambil dari server lalu dijalankan di bingkai terkunci (sandbox tanpa allow-same-origin):
+    // karya tidak bisa membaca data portal / sesi admin di perangkat ini.
+    if (window.top !== window) document.body.classList.add('tertanam');
+    var id = (new URLSearchParams(location.search).get('f') || '').trim();
+    var pesan = document.getElementById('pesan');
+    function gagal(t) { pesan.innerHTML = t + '<br><a href="../">Kembali ke Yuk Main</a>'; document.getElementById('judul').textContent = 'Karya tidak bisa dimuat'; }
+    if (!/^[\w-]{20,80}$/.test(id)) { gagal('Alamat karya tidak valid.'); return; }
+    // Penyimpanan cadangan: di bingkai terkunci localStorage tidak tersedia, jadi diganti penyimpanan sementara agar game tidak macet.
+    var SHIM = '<script>(function(){function M(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}' +
+      "['localStorage','sessionStorage'].forEach(function(n){try{window[n].length}catch(e){try{Object.defineProperty(window,n,{value:M(),configurable:true})}catch(e2){}}})})();<\/script>";
+    fetch(CONFIG.API_URL + '?berkas=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.html) { gagal((j && j.error) || 'Karya tidak ditemukan.'); return; }
+      var html = String(j.html), m = html.match(/<title[^>]*>([^<]{1,120})<\/title>/i);
+      var judul = m ? m[1].trim() : 'Karya';
+      document.title = judul + ' — Yuk Main';
+      document.getElementById('judul').textContent = judul;
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (h) { return h + SHIM; }) : SHIM + html;
+      var fr = document.createElement('iframe');
+      fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads');
+      fr.setAttribute('allow', 'fullscreen; autoplay; accelerometer; gyroscope');
+      fr.setAttribute('allowfullscreen', '');
+      fr.title = judul;
+      fr.srcdoc = html;
+      pesan.replaceWith(fr);
+      fr.focus();
+    }).catch(function () { gagal('Tidak bisa terhubung. Periksa internet lalu muat ulang.'); });
+    document.getElementById('penuh').onclick = function () {
+      var el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function () {});
+      else if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    };
+  })();
+  </script>
+</body>
+</html>

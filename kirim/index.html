@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <script>
+    (function(){var h=document.documentElement;try{var t=localStorage.getItem('eduplay_tema')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');h.setAttribute('data-tema',t);if(localStorage.getItem('eduplay_kelas')==='1')h.classList.add('mode-kelas')}catch(e){}})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ajukan Karya — Yuk Main</title>
+  <meta name="description" content="Bagikan game edukasi, media pembelajaran interaktif, atau lab maya buatan Anda di Yuk Main. Gratis, ditinjau admin sebelum tayang.">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="canonical" href="https://yukmain.id/kirim/">
+  <meta property="og:title" content="Ajukan Karya di Yuk Main">
+  <meta property="og:description" content="Bagikan game edukasi buatan Anda untuk guru dan siswa se-Indonesia.">
+  <meta property="og:image" content="https://yukmain.id/assets/img/og-image.jpg?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css?v=29">
+  <link rel="stylesheet" href="../assets/css/kirim.css?v=29">
+  <script src="../assets/js/config.js?v=29" defer></script>
+  <script src="../assets/js/inti.js?v=29" defer></script>
+  <script src="../assets/js/kirim.js?v=29" defer></script>
+</head>
+<body class="laman-kirim">
+  <header class="kirim-atas">
+    <a class="kirim-merek" href="../"><img src="../assets/img/logo.webp" alt="" width="36" height="36"><span>Yuk Main</span></a>
+    <a class="btn btn-ghost btn-sm" href="../">← Kembali ke portal</a>
+  </header>
+
+  <main class="kirim-wadah">
+    <section class="kirim-sambut">
+      <h1>🚀 Ajukan Karya</h1>
+      <p>Bagikan game edukasi, media pembelajaran interaktif, atau lab maya buatan Anda. Admin meninjau dulu sebelum tayang.</p>
+    </section>
+
+    <ol class="kirim-langkah" id="langkahNav" aria-label="Langkah pengajuan">
+      <li data-l="masuk"><span>1</span>Masuk</li>
+      <li data-l="profil"><span>2</span>Data diri</li>
+      <li data-l="karya"><span>3</span>Karya</li>
+    </ol>
+
+    <div class="kirim-kartu" id="kirimMemuat"><p class="kirim-memuat">⏳ Menyiapkan halaman…</p></div>
+
+    <!-- LANGKAH 1: MASUK -->
+    <section class="kirim-kartu" id="langkahMasuk" hidden>
+      <div class="ajukan-masuk">
+        <span class="ajukan-masuk-ikon" aria-hidden="true">👋</span>
+        <h2>Masuk dulu dengan akun Google</h2>
+        <p>Supaya nama dan sekolah Anda tercatat rapi (tidak dobel), dan kabar peninjauan langsung masuk ke email Anda.</p>
+        <div id="tombolGoogle" class="tombol-google"></div>
+        <small>Kami hanya memakai nama, email, dan foto akun Google Anda. Tidak ada yang diposting atas nama Anda. <a href="../privasi/">Kebijakan privasi</a></small>
+      </div>
+    </section>
+
+    <!-- LANGKAH 2: DATA DIRI -->
+    <section class="kirim-kartu" id="langkahProfil" hidden>
+      <div class="ajukan-akun" id="akunRingkas" hidden></div>
+      <h2>Data diri</h2>
+      <p class="kirim-sub">Diisi sekali saja. Nama dan sekolah tampil di halaman karya; nomor WhatsApp tidak pernah ditampilkan.</p>
+      <form id="formProfil" class="form" novalidate>
+        <div class="grid-2">
+          <div class="field"><label for="pNama">Nama lengkap &amp; gelar *</label><input type="text" id="pNama" required maxlength="60" placeholder="Contoh: Siti Aminah, S.Pd." autocomplete="name"><small id="pNamaCatatan" hidden></small></div>
+          <div class="field"><label for="pSekolah">Sekolah / instansi *</label><input type="text" id="pSekolah" required maxlength="80" placeholder="Contoh: SMPN 2 Robatal" autocomplete="organization" list="daftarSekolah"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="pProvinsi">Provinsi *</label><select id="pProvinsi" required><option value="">Pilih provinsi…</option></select></div>
+          <div class="field"><label for="pKabkota">Kabupaten / kota *</label><select id="pKabkota" required disabled><option value="">Pilih provinsi dulu</option></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="pJenjang">Jenjang sekolah *</label><select id="pJenjang" required><option value="">Pilih jenjang…</option></select></div>
+          <div class="field"><span class="label" id="pStatusLabel">Status sekolah *</span>
+            <div class="pilih-sumber" role="radiogroup" aria-labelledby="pStatusLabel" id="pStatus">
+              <button type="button" role="radio" data-v="Negeri" aria-checked="false" aria-pressed="false">🏫 Negeri</button>
+              <button type="button" role="radio" data-v="Swasta" aria-checked="false" aria-pressed="false">🏠 Swasta</button>
+            </div>
+          </div>
+        </div>
+        <div class="field"><label for="pWa" id="pWaLabel">Nomor WhatsApp (opsional)</label><input type="text" id="pWa" maxlength="80" inputmode="tel" placeholder="Contoh: 0812xxxxxxx"><small id="pWaCatatan">Hanya untuk admin bila perlu menghubungi Anda.</small></div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSimpanProfil">Simpan &amp; lanjut →</button>
+      </form>
+    </section>
+
+    <!-- LANGKAH 3: KARYA -->
+    <section class="kirim-kartu" id="langkahKarya" hidden>
+      <div class="ajukan-akun" id="profilRingkas"></div>
+      <h2>Data karya</h2>
+      <p class="info-box info-primer">Karya <b>tidak langsung tampil</b>. Admin meninjau dulu, lalu mengabari Anda.</p>
+      <form id="formKarya" class="form">
+        <div class="field"><label for="kJudul">Judul karya *</label><input type="text" id="kJudul" required maxlength="80" placeholder="Contoh: Kuis Cerdas Satuan Panjang"></div>
+        <div class="grid-2">
+          <div class="field"><label for="kKategori">Kategori *</label><select id="kKategori" required><option>Gim Edukasi</option><option>MPI</option><option>Lab Maya</option></select></div>
+          <div class="field"><label for="kFase">Jenjang / fase *</label><select id="kFase" required></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="kMapel">Mata pelajaran *</label><input type="text" id="kMapel" required maxlength="40" placeholder="Contoh: Matematika" list="daftarMapel"></div>
+          <div class="field"><label for="kTopik">Topik / materi *</label><input type="text" id="kTopik" required maxlength="80" placeholder="Contoh: Pecahan senilai"></div>
+        </div>
+        <div class="field">
+          <span class="label">Bentuk karya *</span>
+          <div class="pilih-sumber" role="group" aria-label="Bentuk karya">
+            <button type="button" data-mode-karya="link" aria-pressed="true">🔗 Link game</button>
+            <button type="button" data-mode-karya="html" aria-pressed="false">📄 Unggah file HTML</button>
+          </div>
+          <div id="karyaLink" class="field">
+            <input type="url" id="kUrl" aria-label="Link game" placeholder="https://wordwall.net/… atau link web game">
+            <small>Pastikan link bisa dibuka siapa saja tanpa login.</small>
+          </div>
+          <div id="karyaHtml" class="field" hidden>
+            <input type="file" id="kHtml" accept=".html,.htm,text/html" aria-label="Unggah file HTML">
+            <small>Satu file <b>.html</b>, maksimal 3 MB. Gambar &amp; suara harus disematkan di dalam file atau memakai link https. Game dijalankan di bingkai aman yukmain.id.</small>
+            <div class="kirim-berkas" id="infoHtml" hidden></div>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Gambar sampul (opsional · 16:9, disarankan 1280×720)</span>
+          <small>Kosongkan bila belum punya. Kami buatkan sampul otomatis dari judul karya.</small>
+          <div class="pilih-sumber" role="group" aria-label="Sumber gambar sampul"><button type="button" data-mode-sampul="url" aria-pressed="true">🔗 Pakai link</button><button type="button" data-mode-sampul="file" aria-pressed="false">📁 Unggah file</button></div>
+          <input type="url" id="kThumb" aria-label="Link gambar sampul" placeholder="https://… (link gambar)">
+          <input type="file" id="kThumbFile" accept="image/*" aria-label="Unggah gambar sampul" hidden>
+          <img id="kThumbPreview" class="pratinjau" alt="Pratinjau sampul" hidden>
+        </div>
+        <div class="field"><label for="kVideo">Link video tutorial YouTube</label><input type="url" id="kVideo" placeholder="https://youtube.com/watch?v=…"></div>
+        <div class="field"><label for="kTujuan">Tujuan pembelajaran</label><textarea id="kTujuan" rows="2" maxlength="600" placeholder="Contoh: Siswa mampu mengurutkan pecahan dari terkecil ke terbesar."></textarea></div>
+        <div class="field"><label for="kDeskripsi">Deskripsi / cara bermain</label><textarea id="kDeskripsi" rows="3" maxlength="600" placeholder="Jelaskan singkat cara memainkannya"></textarea></div>
+        <input type="text" id="kWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+        <label class="cek"><input type="checkbox" required><span>Karya ini buatan saya sendiri (atau saya berhak membagikannya), tidak memuat iklan berlebihan, dan tidak meminta data pribadi anak. Saya setuju dengan <a href="../privasi/#ketentuan" target="_blank" rel="noopener">ketentuan Yuk Main</a>.</span></label>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnKirimKarya">Kirim Pengajuan</button>
+      </form>
+    </section>
+
+    <!-- SELESAI -->
+    <section class="kirim-kartu kirim-selesai" id="langkahSelesai" hidden>
+      <span class="kirim-selesai-ikon" aria-hidden="true">🎉</span>
+      <h2>Karya terkirim!</h2>
+      <p id="teksSelesai">Terima kasih. Admin akan meninjau karya Anda dan mengabari lewat email.</p>
+      <div class="kirim-tombol">
+        <button class="btn btn-primary" id="btnLagi">Ajukan karya lain</button>
+        <a class="btn btn-ghost" href="../">Kembali ke portal</a>
+      </div>
+    </section>
+  </main>
+
+  <datalist id="daftarSekolah"></datalist>
+  <datalist id="daftarMapel"><option value="Matematika"><option value="IPAS"><option value="IPA"><option value="IPS"><option value="Bahasa Indonesia"><option value="Bahasa Inggris"><option value="Bahasa Daerah"><option value="Pendidikan Pancasila"><option value="PAI"><option value="PJOK"><option value="Seni Rupa"><option value="Seni Musik"><option value="Informatika"><option value="Koding dan KA"></datalist>
+  <div class="toast-box" id="wadahToast" role="status" aria-live="polite"></div>
+</body>
+</html>

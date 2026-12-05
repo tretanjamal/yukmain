@@ -58,12 +58,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=28">
+  <link rel="stylesheet" href="assets/css/style.css?v=29">
 
-  <script src="assets/js/config.js?v=28" defer></script>
-  <script src="assets/js/inti.js?v=28" defer></script>
-  <script src="assets/js/app.js?v=28" defer></script>
-  <script src="assets/js/fitur.js?v=28" defer></script>
+  <script src="assets/js/config.js?v=29" defer></script>
+  <script src="assets/js/inti.js?v=29" defer></script>
+  <script src="assets/js/app.js?v=29" defer></script>
+  <script src="assets/js/fitur.js?v=29" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -230,6 +230,15 @@
         <p>Bagikan karya Anda agar bisa dipakai guru dan siswa di seluruh Indonesia. Kami tinjau dulu, lalu kabari Anda lewat WhatsApp atau email.</p>
       </div>
       <button class="btn btn-lg" data-act="ajukan"><span data-ic="upload"></span>Ajukan Karya</button>
+    </section>
+
+    <!-- ================= TESTIMONI (tampil setelah disetujui admin) ================= -->
+    <section class="bagian" id="testimoni" aria-labelledby="hTestimoni">
+      <div class="bagian-head">
+        <div><h2 id="hTestimoni">💬 Kata Mereka</h2><p>Cerita guru, siswa, dan orang tua yang belajar bersama Yuk Main.</p></div>
+        <button class="btn btn-ghost btn-sm" data-act="tulis-testimoni">✍️ Tulis Testimoni</button>
+      </div>
+      <div class="testi-row" id="wadahTestimoni"></div>
     </section>
 
     <div id="wadahAdsense" hidden></div>
@@ -550,51 +559,30 @@
     </div>
   </div>
 
-  <!-- MODAL: AJUKAN KARYA -->
-  <div class="overlay" id="modalAjukan" role="dialog" aria-modal="true" aria-labelledby="ajukanJudulModal">
+  <!-- MODAL: TULIS TESTIMONI -->
+  <div class="overlay" id="modalTestimoni" role="dialog" aria-modal="true" aria-labelledby="tsJudulModal">
     <div class="modal">
       <div class="handle"></div>
-      <div class="modal-head"><h3 id="ajukanJudulModal">🚀 Ajukan Karya</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
-      <form id="formAjukanKarya" class="modal-body form">
-        <div class="ajukan-masuk" id="ajukanMasuk" hidden>
-          <span class="ajukan-masuk-ikon" aria-hidden="true">👋</span>
-          <h4>Masuk dulu dengan akun Google</h4>
-          <p>Supaya nama dan sekolah Anda tercatat rapi (tidak dobel), dan kabar peninjauan langsung masuk ke email Anda.</p>
-          <div id="tombolGoogleKontributor" class="tombol-google"></div>
-          <small>Kami hanya memakai nama &amp; alamat email akun Google Anda. Tidak ada yang diposting atas nama Anda.</small>
+      <div class="modal-head"><h3 id="tsJudulModal">✍️ Tulis Testimoni</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
+      <form id="formTestimoni" class="modal-body form">
+        <p class="info-box info-primer">Testimoni tampil di beranda setelah disetujui admin. Jangan tulis nomor HP, alamat, atau tautan.</p>
+        <div class="field"><span class="label" id="tsBintangLabel">Seberapa membantu Yuk Main? *</span>
+          <div class="bintang-pilih" role="radiogroup" aria-labelledby="tsBintangLabel" id="tsBintang">
+            <button type="button" role="radio" data-v="1" aria-label="1 bintang">★</button><button type="button" role="radio" data-v="2" aria-label="2 bintang">★</button><button type="button" role="radio" data-v="3" aria-label="3 bintang">★</button><button type="button" role="radio" data-v="4" aria-label="4 bintang">★</button><button type="button" role="radio" data-v="5" aria-label="5 bintang" aria-checked="true">★</button>
+          </div>
         </div>
-        <div class="ajukan-akun" id="ajukanAkun" hidden></div>
-        <p class="info-box info-primer" id="ajukanInfo">Karya <b>tidak langsung tampil</b>. Admin meninjau dulu, lalu mengabari lewat kontak yang Anda isi. Kontak tidak ditampilkan di website.</p>
-        <div class="field"><label for="ajukanJudul">Judul karya *</label><input type="text" id="ajukanJudul" required maxlength="80" placeholder="Contoh: Kuis Cerdas Satuan Panjang"></div>
         <div class="grid-2">
-          <div class="field"><label for="ajukanKategori">Kategori *</label><select id="ajukanKategori" required><option>Gim Edukasi</option><option>MPI</option><option>Lab Maya</option></select></div>
-          <div class="field"><label for="ajukanFase">Jenjang / fase *</label><select id="ajukanFase" required class="pilih-fase"></select></div>
+          <div class="field"><label for="tsNama">Nama *</label><input type="text" id="tsNama" required maxlength="40" placeholder="Contoh: Bu Rina" autocomplete="name"></div>
+          <div class="field"><label for="tsPeran">Sebagai *</label><select id="tsPeran"><option>Guru</option><option>Siswa</option><option>Orang tua</option><option>Kepala sekolah</option><option>Lainnya</option></select></div>
         </div>
-        <div class="field"><label for="ajukanMapel">Mata pelajaran *</label><input type="text" id="ajukanMapel" required maxlength="40" placeholder="Contoh: IPAS / Matematika" list="listRekomendasiMapel"></div>
-        <div class="grid-2">
-          <div class="field"><label for="ajukanCreator">Nama pembuat *</label><input type="text" id="ajukanCreator" required maxlength="60" placeholder="Nama lengkap & gelar" autocomplete="name"><small id="ajukanCreatorCatatan" hidden></small></div>
-          <div class="field"><label for="ajukanSekolah">Sekolah / instansi *</label><input type="text" id="ajukanSekolah" required maxlength="80" placeholder="Contoh: SMPN 2 Robatal" autocomplete="organization" list="listSekolahPortal"></div>
-        </div>
-        <div class="field" id="ajukanKontakField"><label for="ajukanKontak" id="ajukanKontakLabel">WhatsApp atau email *</label><input type="text" id="ajukanKontak" required maxlength="80" placeholder="Untuk mengabari hasil peninjauan"></div>
-        <div class="field"><label for="ajukanUrl">Link game *</label><input type="url" id="ajukanUrl" required placeholder="https://wordwall.net/… atau link web game"><small>Pastikan link bisa dibuka siapa saja tanpa login.</small></div>
-        <div class="field">
-          <span class="label">Gambar sampul (opsional · rasio 16:9, disarankan 1280×720)</span>
-          <small style="font-size:.76rem;color:var(--ink-3)">Kosongkan bila belum punya. Kami buatkan sampul otomatis dari judul karya.</small>
-          <div class="pilih-sumber" role="group" aria-label="Sumber gambar sampul"><button type="button" data-act="thumb-mode" data-v="url" aria-pressed="true">🔗 Pakai link</button><button type="button" data-act="thumb-mode" data-v="file" aria-pressed="false">📁 Unggah file</button></div>
-          <input type="url" id="ajukanThumb" aria-label="Link gambar sampul" placeholder="https://… (link gambar)">
-          <input type="file" id="ajukanThumbFile" accept="image/*" aria-label="Unggah gambar sampul" hidden>
-          <img id="ajukanThumbPreview" class="pratinjau" alt="Pratinjau sampul" hidden>
-        </div>
-        <div class="field"><label for="ajukanVideo">Link video tutorial YouTube</label><input type="url" id="ajukanVideo" placeholder="https://youtube.com/watch?v=…"></div>
-        <div class="field"><label for="ajukanTujuan">Tujuan pembelajaran</label><textarea id="ajukanTujuan" rows="2" maxlength="600" placeholder="Contoh: Siswa mampu mengurutkan pecahan dari terkecil ke terbesar."></textarea></div>
-        <div class="field"><label for="ajukanDeskripsi">Deskripsi / cara bermain</label><textarea id="ajukanDeskripsi" rows="2" maxlength="600" placeholder="Jelaskan singkat cara memainkannya"></textarea></div>
-        <input type="text" id="ajukanWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
-        <label class="cek"><input type="checkbox" required><span>Karya ini buatan saya sendiri (atau saya berhak membagikannya), tidak memuat iklan berlebihan, dan tidak meminta data pribadi anak.</span></label>
-        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnKirimAjukan">Kirim Pengajuan</button>
+        <div class="field"><label for="tsAsal">Sekolah / kota</label><input type="text" id="tsAsal" maxlength="80" placeholder="Contoh: SDN 1 Sampang"></div>
+        <div class="field"><label for="tsPesan">Testimoni *</label><textarea id="tsPesan" required rows="3" minlength="10" maxlength="400" placeholder="Ceritakan pengalaman Anda memakai Yuk Main di kelas atau di rumah"></textarea><small id="tsSisa">0/400</small></div>
+        <input type="text" id="tsWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+        <button type="submit" class="btn btn-primary btn-block" id="btnKirimTestimoni">Kirim Testimoni</button>
       </form>
     </div>
   </div>
-  <datalist id="listSekolahPortal"></datalist>
+
   <datalist id="listRekomendasiMapel"><option value="Matematika"><option value="IPAS"><option value="IPA"><option value="IPS"><option value="Bahasa Indonesia"><option value="Bahasa Inggris"><option value="Bahasa Daerah"><option value="Pendidikan Pancasila"><option value="PAI"><option value="PJOK"><option value="Seni Rupa"><option value="Seni Musik"><option value="Informatika"><option value="Koding dan KA"></datalist>
 
   <!-- MODAL: MENU (HP / tablet) -->

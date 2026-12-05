@@ -10,13 +10,14 @@
 let GAMES = [], KOMENTAR = [], GALERI = [], FOTO_TUNGGU = [], SETTINGS = {}, ONLINE = 0, DIMUAT = 0;
 let LAPORAN = [], HARIAN = [], CEKLINK = [], VERSI = 0;           // dari Code.gs versi 2 (tahap 2)
 let GOOGLE_AKTIF = false, KUOTA_EMAIL = -1;                          // dari Code.gs versi 3
+let KONTRIBUTOR = [], TESTIMONI = [];                                // dari Code.gs versi 4 (profil kontributor & testimoni)
 const PILIH = new Set();                                             // game yang dicentang untuk aksi massal
 const cariGame = id => GAMES.find(x => x.id === id);              // dipakai sampulCadangan() di inti.js
 const PORTAL = new URL('../', location.href).href;                  // alamat portal (satu tingkat di atas admin/)
 const SIMPAN_SANDI = 'yukmain_admin';
 const BAGIAN = {
-  beranda: 'Beranda', game: 'Semua game', ajuan: 'Ajuan & draft', laporan: 'Laporan & cek link', kreator: 'Kreator & sekolah', statistik: 'Statistik',
-  galeri: 'Galeri', pesan: 'Pesan pengunjung', tampilan: 'Tampilan portal', pengaturan: 'Pengaturan & cadangan'
+  beranda: 'Beranda', game: 'Semua Karya', ajuan: 'Ajuan & draft', laporan: 'Laporan & cek link', kreator: 'Kreator & sekolah', statistik: 'Statistik',
+  aktivitas: 'Catatan Aktivitas', galeri: 'Galeri', pesan: 'Pesan pengunjung', testimoni: 'Testimoni', tampilan: 'Tampilan portal', pengaturan: 'Pengaturan & cadangan'
 };
 const KUNCI_SETELAN = ['pengumuman', 'nama_pengembang', 'foto_pengembang', 'bio_pengembang', 'link_saweria', 'sosmed_instagram', 'sosmed_youtube', 'sosmed_portofolio',
   'wa_admin', 'qris_gambar', 'unggulan_label', 'unggulan_judul', 'unggulan_deskripsi', 'unggulan_link', 'unggulan_tombol',
@@ -123,6 +124,8 @@ async function muatSemua(diam) {
   GAMES = adm.data.map(normalGame).filter(g => g.id);
   VERSI = Number(adm.versi) || 0;
   LAPORAN = adm.laporan || []; HARIAN = adm.harian || []; CEKLINK = adm.ceklink || [];
+  KONTRIBUTOR = adm.kontributor || []; TESTIMONI = adm.testimoni || [];
+  if (bagianAktif() === 'aktivitas') muatAktivitas(true).then(() => { if (bagianAktif() === 'aktivitas') renderAktivitas(); });
   GOOGLE_AKTIF = !!adm.googleAktif; KUOTA_EMAIL = typeof adm.kuotaEmail === 'number' ? adm.kuotaEmail : -1;
   PILIH.forEach(id => { if (!cariGame(id)) PILIH.delete(id); });
   if (pub && pub.ok) { KOMENTAR = pub.komentar || []; GALERI = pub.galeri || []; SETTINGS = pub.settings || {}; ONLINE = pub.online || 0; }
@@ -207,7 +210,7 @@ addEventListener('hashchange', pindah);
 function renderBagian(b) {
   if (!GAMES.length && !DIMUAT) return;
   ({ beranda: renderBeranda, game: renderTabelGame, ajuan: renderAjuan, laporan: renderLaporan, kreator: renderKreator, statistik: renderStatistik,
-    galeri: renderGaleriAdmin, pesan: renderPesan, tampilan: () => { renderSorotAdmin(); renderBannerAdmin(); }, pengaturan: renderTautan })[b]();
+    galeri: renderGaleriAdmin, pesan: renderPesan, aktivitas: renderAktivitas, testimoni: renderTestimoni, tampilan: () => { renderSorotAdmin(); renderBannerAdmin(); }, pengaturan: renderTautan })[b]();
 }
 function renderSemua() {
   MASALAH = hitungMasalah();
@@ -216,6 +219,7 @@ function renderSemua() {
   $('nAjuan').textContent = nA || '';
   $('nFoto').textContent = FOTO_TUNGGU.length || '';
   $('nPesan').textContent = KOMENTAR.length || '';
+  $('nTestimoni').textContent = TESTIMONI.filter(t => t.status !== 'tampil').length || '';
   $('titikAjuan').hidden = !nA;
   const nL = jumlahLaporan();
   $('nLaporan').textContent = nL || ''; $('titikLaporan').hidden = !nL;
@@ -309,12 +313,19 @@ const TREN = { m: 'kunjungan', r: 30 };
 const METRIK = { kunjungan: ['👀 Kunjungan', 'kunjungan'], dimainkan: ['▶️ Dimainkan', 'kali dimainkan'], unik: ['🆕 Pengunjung baru', 'pengunjung baru'] };
 const WARNA_KAT = { 'k-gim': 'var(--g1)', 'k-mpi': 'var(--g2)', 'k-lab': 'var(--g3)' };
 function deretHarian(k, n, mundur) {
-  const peta = {}; HARIAN.forEach(h => { peta[h.tanggal] = h; });
+  const peta = {}; let awal = '9999';
+  HARIAN.forEach(h => { peta[h.tanggal] = h; if (!h.impor && h.tanggal < awal) awal = h.tanggal; });   // awal = hari pertama dihitung server
   const L = [];
-  for (let i = n - 1 + mundur; i >= mundur; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); L.push({ d: d, n: Number((peta[tglKunci(d)] || {})[k]) || 0 }); }
+  for (let i = n - 1 + mundur; i >= mundur; i--) {
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+    const t = tglKunci(d), h = peta[t];
+    // null = belum ada data (sebelum pencatatan dimulai / kosong di data impor) → tidak digambar sebagai 0
+    L.push({ d: d, n: h ? (h[k] === null || h[k] === undefined ? null : Number(h[k]) || 0) : (t < awal ? null : 0), impor: !!(h && h.impor) });
+  }
   return L;
 }
-const jumlahDeret = L => L.reduce((s, x) => s + x.n, 0);
+const jumlahDeret = L => L.reduce((s, x) => s + (x.n || 0), 0);
+const RENTANG = [[7, '7 hari'], [30, '30 hari'], [90, '90 hari'], [365, '1 tahun']];
 function langkahRapi(maks) { const kasar = maks / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, kasar)))), r = kasar / p; return Math.max(1, (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p); }
 const fmtPendek = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace('.', ',') + 'rb' : String(v);
 const tglPendek = d => d.getDate() + '/' + (d.getMonth() + 1);
@@ -339,53 +350,64 @@ function sembunyiTip() { const t = $('grafikTip'); if (t) t.hidden = true; }
 ['pointerout', 'focusout'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('[data-tip]')) sembunyiTip(); }));
 addEventListener('scroll', sembunyiTip, { passive: true });
 
-function kartuTrenBeranda() {
-  if (!HARIAN.length) return `<div class="d-kartu"><h3>📈 Tren harian</h3><p class="catatan">${VERSI >= 2 ? 'Data harian mulai dicatat sejak Code.gs versi baru dipasang. Grafik muncul setelah ada kunjungan.' : 'Aktif setelah Code.gs versi baru dipasang & di-deploy.'}</p></div>`;
+function kartuTrenBeranda(idGrafik, denganImpor) {
+  idGrafik = idGrafik || 'grafikTren';
+  if (!HARIAN.length) return `<div class="d-kartu"><h3>📈 Tren harian</h3><p class="catatan">${VERSI >= 2 ? 'Data harian mulai dicatat sejak Code.gs versi baru dipasang. Grafik muncul setelah ada kunjungan.' : 'Aktif setelah Code.gs versi baru dipasang & di-deploy.'}</p>${denganImpor ? tombolImpor() : ''}</div>`;
   const L = deretHarian(TREN.m, TREN.r, 0), total = jumlahDeret(L), m = METRIK[TREN.m];
-  const lalu = TREN.r <= 45 ? jumlahDeret(deretHarian(TREN.m, TREN.r, TREN.r)) : 0;
-  const ubah = lalu ? Math.round((total - lalu) / lalu * 100) : null;
+  const lalu = TREN.r <= 90 ? jumlahDeret(deretHarian(TREN.m, TREN.r, TREN.r)) : 0;
+  const ubah = lalu ? Math.round((total - lalu) / lalu * 100) : null, nImpor = L.filter(x => x.impor).length, nKosong = L.filter(x => x.n === null).length;
   return `<div class="d-kartu d-tren">
     <div class="d-tren-kepala">
       <div><h3>📈 Tren ${esc(m[0].replace(/^\S+\s/, '').toLowerCase())}</h3>
-        <p class="d-tren-angka"><b>${fmt(total)}</b><span>${esc(m[1])} · ${TREN.r} hari terakhir</span>${ubah !== null ? `<em class="${ubah >= 0 ? 'naik' : 'turun'}">${ubah >= 0 ? '▲' : '▼'} ${Math.abs(ubah)}%<small> dibanding ${TREN.r} hari sebelumnya</small></em>` : ''}</p></div>
+        <p class="d-tren-angka"><b>${fmt(total)}</b><span>${esc(m[1])} · ${TREN.r === 365 ? '1 tahun' : TREN.r + ' hari'} terakhir</span>${ubah !== null ? `<em class="${ubah >= 0 ? 'naik' : 'turun'}">${ubah >= 0 ? '▲' : '▼'} ${Math.abs(ubah)}%<small> dibanding periode sebelumnya</small></em>` : ''}</p></div>
       <div class="d-tren-pilih">
         <div class="d-segmen" role="group" aria-label="Data yang ditampilkan">${Object.keys(METRIK).map(k => `<button type="button" data-act="tren-m" data-v="${k}" aria-pressed="${k === TREN.m}">${METRIK[k][0]}</button>`).join('')}</div>
-        <div class="d-segmen" role="group" aria-label="Rentang waktu">${[7, 30, 90].map(r => `<button type="button" data-act="tren-r" data-v="${r}" aria-pressed="${r === TREN.r}">${r} hari</button>`).join('')}</div>
+        <div class="d-segmen" role="group" aria-label="Rentang waktu">${RENTANG.map(r => `<button type="button" data-act="tren-r" data-v="${r[0]}" aria-pressed="${r[0] === TREN.r}">${r[1]}</button>`).join('')}</div>
       </div>
     </div>
-    <div class="g-wadah" id="grafikTren" tabindex="0" role="img" aria-label="Grafik ${esc(m[1])} per hari, ${TREN.r} hari terakhir, total ${fmt(total)}. Tekan panah kiri/kanan untuk membaca tiap hari."></div>
+    <div class="g-wadah" id="${idGrafik}" tabindex="0" role="img" aria-label="Grafik ${esc(m[1])} per hari, total ${fmt(total)}. Tekan panah kiri/kanan untuk membaca tiap hari."></div>
+    ${nImpor || nKosong ? `<p class="catatan">${nImpor ? `🗂️ ${fmt(nImpor)} hari berasal dari riwayat yang diimpor. ` : ''}${nKosong ? `Bagian tanpa garis = belum ada data${denganImpor ? '' : ' (bisa diisi lewat Statistik → Impor riwayat)'}.` : ''}</p>` : ''}
     <details class="g-tabel"><summary>Lihat sebagai tabel</summary><div class="d-tabel-wadah"><table class="d-tabel"><thead><tr><th>Tanggal</th><th class="kanan">${esc(m[0])}</th></tr></thead>
-      <tbody>${L.slice().reverse().map(x => `<tr><td>${esc(x.d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }))}</td><td class="kanan">${fmt(x.n)}</td></tr>`).join('')}</tbody></table></div></details>
+      <tbody>${L.slice().reverse().filter(x => x.n !== null).map(x => `<tr><td>${esc(x.d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: TREN.r > 90 ? 'numeric' : undefined }))}${x.impor ? ' <small>(impor)</small>' : ''}</td><td class="kanan">${fmt(x.n)}</td></tr>`).join('')}</tbody></table></div></details>
+    ${denganImpor ? tombolImpor() : ''}
   </div>`;
 }
-function gambarTren() {
-  const el = $('grafikTren'); if (!el) return;
+function gambarTren(idGrafik) {
+  const el = $(idGrafik || 'grafikTren'); if (!el) return;
   const L = deretHarian(TREN.m, TREN.r, 0), satuan = METRIK[TREN.m][1];
   const W = Math.max(280, Math.round(el.clientWidth)), H = W < 520 ? 200 : 250, pl = 40, pr = 14, pt = 22, pb = 28;
-  const maks = Math.max(1, ...L.map(p => p.n)), st = langkahRapi(maks), atas = Math.ceil(maks / st) * st;
+  const ada = L.filter(p => p.n !== null), maks = Math.max(1, ...ada.map(p => p.n)), st = langkahRapi(maks), atas = Math.ceil(maks / st) * st;
   const lebar = (W - pl - pr) / Math.max(1, L.length - 1);
   const x = i => pl + i * lebar, y = v => pt + (H - pt - pb) * (1 - v / atas);
-  const garis = L.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.n).toFixed(1)).join('');
-  const isi = garis + 'L' + x(L.length - 1).toFixed(1) + ',' + y(0) + 'L' + x(0) + ',' + y(0) + 'Z';
+  // Garis & isian dipecah per potongan data yang bersambung (hari tanpa data = celah)
+  const potong = []; let kini = [];
+  L.forEach((p, i) => { if (p.n === null) { if (kini.length) potong.push(kini); kini = []; } else kini.push(i); });
+  if (kini.length) potong.push(kini);
+  const garis = potong.map(s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + (s.length === 1 ? 'h0.1' : '')).join('');
+  const isi = potong.filter(s => s.length > 1).map(s => s.map((i, j) => (j ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(L[i].n).toFixed(1)).join('') + 'L' + x(s[s.length - 1]).toFixed(1) + ',' + y(0) + 'L' + x(s[0]).toFixed(1) + ',' + y(0) + 'Z').join('');
   const grid = []; for (let v = 0; v <= atas; v += st) grid.push(`<line class="g-grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="g-sumbu" x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${fmtPendek(v)}</text>`);
-  const tiap = TREN.r === 7 ? 1 : TREN.r === 30 ? (W < 520 ? 7 : 5) : (W < 520 ? 30 : 15);
-  const lbX = L.map((p, i) => (L.length - 1 - i) % tiap === 0 ? `<text class="g-sumbu" x="${x(i)}" y="${H - 8}" text-anchor="${i === L.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}">${tglPendek(p.d)}</text>` : '').join('');
+  const tahunan = TREN.r >= 365;
+  const tiap = TREN.r === 7 ? 1 : TREN.r === 30 ? (W < 520 ? 7 : 5) : TREN.r === 90 ? (W < 520 ? 30 : 15) : 0;
+  const lbX = tahunan
+    ? L.map((p, i) => p.d.getDate() === 1 && (W >= 620 || p.d.getMonth() % 2 === 0) ? `<text class="g-sumbu" x="${x(i)}" y="${H - 8}" text-anchor="middle">${p.d.toLocaleDateString('id-ID', { month: 'short' })}${p.d.getMonth() === 0 ? ' ' + String(p.d.getFullYear()).slice(2) : ''}</text>` : '').join('')
+    : L.map((p, i) => (L.length - 1 - i) % tiap === 0 ? `<text class="g-sumbu" x="${x(i)}" y="${H - 8}" text-anchor="${i === L.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}">${tglPendek(p.d)}</text>` : '').join('');
   const iMaks = L.map(p => p.n).lastIndexOf(maks);
-  const labelMaks = L[iMaks].n ? `<text class="g-nilai" x="${Math.min(W - pr, Math.max(pl + 12, x(iMaks)))}" y="${y(maks) - 9}" text-anchor="middle">${fmt(maks)}</text>` : '';
+  const labelMaks = iMaks >= 0 && L[iMaks].n ? `<text class="g-nilai" x="${Math.min(W - pr - 10, Math.max(pl + 12, x(iMaks)))}" y="${y(maks) - 9}" text-anchor="middle">${fmt(maks)}</text>` : '';
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
-    <defs><linearGradient id="gIsiTren" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--g1);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--g1);stop-opacity:0"/></linearGradient></defs>
+    <defs><linearGradient id="gIsi${el.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--g1);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--g1);stop-opacity:0"/></linearGradient></defs>
     ${grid.join('')}${lbX}
-    <path class="g-isi" d="${isi}" fill="url(#gIsiTren)"/><path class="g-garis" d="${garis}"/>${labelMaks}
+    <path class="g-isi" d="${isi}" fill="url(#gIsi${el.id})"/><path class="g-garis" d="${garis}"/>${labelMaks}
     <line class="g-silang" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><circle class="g-titik" r="5" visibility="hidden"/>
     <rect class="g-sentuh" x="${pl - lebar / 2}" y="0" width="${W - pl - pr + lebar}" height="${H}"/></svg>`;
   const svg = el.querySelector('svg'), sil = svg.querySelector('.g-silang'), tt = svg.querySelector('.g-titik');
   const pilih = i => {
     i = Math.max(0, Math.min(L.length - 1, i)); el._i = i;
-    const px = x(i), py = y(L[i].n);
+    const px = x(i), py = L[i].n === null ? y(0) : y(L[i].n);
     sil.setAttribute('x1', px); sil.setAttribute('x2', px); sil.setAttribute('visibility', 'visible');
-    tt.setAttribute('cx', px); tt.setAttribute('cy', py); tt.setAttribute('visibility', 'visible');
+    tt.setAttribute('cx', px); tt.setAttribute('cy', py); tt.setAttribute('visibility', L[i].n === null ? 'hidden' : 'visible');
     const r = svg.getBoundingClientRect();
-    tampilTip(r.left + px * r.width / W, r.top + py * r.height / H, L[i].d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }), fmt(L[i].n) + ' ' + satuan);
+    tampilTip(r.left + px * r.width / W, r.top + py * r.height / H, L[i].d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: tahunan ? 'numeric' : undefined }) + (L[i].impor ? ' · impor' : ''),
+      L[i].n === null ? 'belum ada data' : fmt(L[i].n) + ' ' + satuan);
   };
   const lepas = () => { sil.setAttribute('visibility', 'hidden'); tt.setAttribute('visibility', 'hidden'); sembunyiTip(); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); pilih(Math.round(((e.clientX - r.left) * W / r.width - pl) / lebar)); });
@@ -406,7 +428,7 @@ function gambarHari() {
   const el = $('grafikHari'); if (!el) return;
   const NAMA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], urut = [1, 2, 3, 4, 5, 6, 0];
   const jum = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0];
-  deretHarian(TREN.m, 56, 0).forEach(p => { jum[p.d.getDay()] += p.n; n[p.d.getDay()]++; });
+  deretHarian(TREN.m, 56, 0).forEach(p => { if (p.n === null) return; jum[p.d.getDay()] += p.n; n[p.d.getDay()]++; });
   const rata = urut.map(h => ({ h: h, v: n[h] ? Math.round(jum[h] / n[h] * 10) / 10 : 0 }));
   const W = Math.max(280, Math.round(el.clientWidth)), H = 190, pl = 6, pr = 6, pt = 24, pb = 26;
   const maks = Math.max(1, ...rata.map(r => r.v)), kol = (W - pl - pr) / 7, bw = Math.min(46, kol * 0.58), dasar = H - pb;
@@ -434,7 +456,7 @@ function kartuKomposisi() {
 }
 function gambarGrafikBeranda() { gambarTren(); gambarHari(); }
 let jedaUkur = 0;
-addEventListener('resize', () => { clearTimeout(jedaUkur); jedaUkur = setTimeout(() => { if (bagianAktif() === 'beranda') gambarGrafikBeranda(); }, 150); });
+addEventListener('resize', () => { clearTimeout(jedaUkur); jedaUkur = setTimeout(() => { const b = bagianAktif(); if (b === 'beranda') gambarGrafikBeranda(); else if (b === 'statistik') gambarStatistik(); }, 150); });
 
 /* ================= TABEL GAME ================= */
 function isiPilihanFilter() {
@@ -453,7 +475,7 @@ function saringGame() {
   const q = G.q.toLowerCase().trim();
   const urut = { baru: (a, b) => b.waktu - a.waktu, lama: (a, b) => a.waktu - b.waktu, populer: (a, b) => b.clicks - a.clicks, jarang: (a, b) => a.clicks - b.clicks, az: (a, b) => a.judul.localeCompare(b.judul, 'id') }[G.urut];
   return GAMES.filter(g => {
-    if (q && (g.judul + ' ' + g.creator + ' ' + g.sekolah + ' ' + g.mapel + ' ' + g.deskripsi).toLowerCase().indexOf(q) === -1) return false;
+    if (q && (g.judul + ' ' + g.creator + ' ' + g.sekolah + ' ' + g.mapel + ' ' + (g.topik || '') + ' ' + g.deskripsi).toLowerCase().indexOf(q) === -1) return false;
     if (G.kat && g.kategori !== G.kat) return false;
     if (G.fase && g.fase !== G.fase) return false;
     switch (G.status) {
@@ -499,6 +521,16 @@ function renderTabelGame() {
 }
 
 /* ================= AJUAN ================= */
+// Profil sekolah pengaju (sheet Kontributor): dicari lewat email, atau kontak bila tanpa login.
+function profilKontributor(g) {
+  const kunci = [emailGame(g), String(g.kontak || '').trim().toLowerCase()].filter(Boolean);
+  return KONTRIBUTOR.find(p => kunci.indexOf(p.kunci) !== -1 || kunci.indexOf(p.kunci.replace(/^wa\s*/, '')) !== -1) || null;
+}
+function profilHTML(g) {
+  const p = profilKontributor(g); if (!p) return '';
+  const bag = [[p.jenjang, p.status].filter(Boolean).join(' '), p.kabkota, p.provinsi].filter(Boolean);
+  return bag.length ? `<dt>Asal</dt><dd>${esc(bag.join(' · '))}</dd>` : '';
+}
 function renderAjuan() {
   const A = GAMES.filter(isAjuan).sort((a, b) => b.waktu - a.waktu), D = GAMES.filter(isDraft).sort((a, b) => b.waktu - a.waktu);
   const kartu = g => {
@@ -507,11 +539,12 @@ function renderAjuan() {
       ${thumbHTML(g, 'd-ajuan-gambar')}
       <div class="d-ajuan-isi">
         <h3>${esc(g.judul)}</h3>
-        <p class="d-ajuan-meta">${katInfo(g.kategori).i} ${esc(g.kategori)} · ${esc(faseInfo(g.fase).j)} · ${esc(g.mapel)} · dikirim ${esc(relatif(g.waktu))}</p>
+        <p class="d-ajuan-meta">${katInfo(g.kategori).i} ${esc(g.kategori)} · ${esc(faseInfo(g.fase).j)} · ${esc(g.mapel)}${g.topik ? ' · 🏷️ ' + esc(g.topik) : ''} · dikirim ${esc(relatif(g.waktu))}</p>
         <dl>
           <dt>Pembuat</dt><dd>${esc(g.creator)} · ${esc(g.sekolah || '-')}</dd>
+          ${profilHTML(g)}
           ${kontakHTML(g)}
-          <dt>Link</dt><dd>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url.length > 70 ? url.slice(0, 70) + '…' : url)}</a>` : '<span class="merah">tidak valid</span>'}</dd>
+          <dt>${/\/main\/\?f=/.test(url) ? 'File HTML' : 'Link'}</dt><dd>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${/\/main\/\?f=/.test(url) ? '📄 Karya diunggah sebagai file HTML — buka' : esc(url.length > 70 ? url.slice(0, 70) + '…' : url)}</a>` : '<span class="merah">tidak valid</span>'}</dd>
           ${g.tujuan ? `<dt>Tujuan</dt><dd>${esc(g.tujuan)}</dd>` : ''}
           ${g.deskripsi ? `<dt>Deskripsi</dt><dd>${esc(g.deskripsi)}</dd>` : ''}
         </dl>
@@ -552,14 +585,14 @@ function renderKreator() {
   const terbanyakMain = kr.slice().sort((a, b) => b.klik - a.klik)[0];
   const utama = o => { const k = Object.keys(o).sort((a, b) => o[b] - o[a]); return k.length ? k[0] + (k.length > 1 ? ' +' + (k.length - 1) : '') : '-'; };
   const em = {}; GAMES.forEach(g => { const e = emailGame(g), k = kunciOrang(g.creator); if (e && k && !em[k]) em[k] = e; });
-  kr.forEach(x => { x.email = em[kunciOrang(x.nama)] || ''; });
+  kr.forEach(x => { x.email = em[kunciOrang(x.nama)] || ''; const p = KONTRIBUTOR.find(k => k.kunci === x.email); x.wilayah = p ? [[p.jenjang, p.status].filter(Boolean).join(' '), p.kabkota].filter(Boolean).join(' · ') : ''; });
   const nEmail = kr.filter(x => x.email).length, tanpaEmail = kr.filter(x => !x.email);
   RAPIKAN = saranRapikan();
   const namaUnik = Object.keys(GAMES.reduce((o, g) => { if (!kosongIsi(g.creator)) o[String(g.creator).trim()] = 1; return o; }, {})).sort((a, b) => a.localeCompare(b, 'id'));
   const tabel = (list, kolomLain, judulLain, pakaiEmail) => `<div class="d-tabel-wadah"><table class="d-tabel">
     <thead><tr><th>Nama</th><th>${judulLain}</th>${pakaiEmail ? '<th>Email</th>' : ''}<th class="kanan">Karya</th><th class="kanan">Dimainkan</th><th>Karya terbaru</th></tr></thead>
     <tbody>${list.filter(cocok).map(x => `<tr><td><button type="button" class="d-link tebal" data-act="cari-game" data-v="${esc(x.nama)}">${esc(x.nama)}</button></td>
-      <td data-l="${judulLain}">${esc(kolomLain(x))}</td>
+      <td data-l="${judulLain}">${esc(kolomLain(x))}${x.wilayah ? `<small class="d-wilayah">${esc(x.wilayah)}</small>` : ''}</td>
       ${pakaiEmail ? `<td data-l="Email"><span class="d-email-sel">${x.email ? esc(x.email) : '<small class="redup-teks">belum ada</small>'}<button type="button" class="d-link" data-act="email-kreator" data-v="${esc(x.nama)}" title="Pasang / ganti email">✏️</button></span></td>` : ''}
       <td data-l="Karya" class="kanan">${fmt(x.karya)}${x.karya !== x.tayang ? ` <small>(${fmt(x.tayang)} tayang)</small>` : ''}</td>
       <td data-l="Dimainkan" class="kanan">${fmt(x.klik)}</td><td data-l="Terbaru">${esc(tgl(x.terbaru))}</td></tr>`).join('') || `<tr><td colspan="${pakaiEmail ? 6 : 5}" class="d-kosong">Tidak ditemukan.</td></tr>`}</tbody></table></div>`;
@@ -883,41 +916,290 @@ async function ubahDaftarBanner(i, jenis, arah) {
   await simpanBanner(L, jenis === 'hapus' ? 'Banner dihapus.' : jenis === 'aktif' ? (b.aktif === false ? 'Banner ditampilkan.' : 'Banner disembunyikan.') : 'Urutan banner disimpan.');
 }
 
-/* ================= STATISTIK ================= */
+/* ================= STATISTIK =================
+   Tiap grafik satu ukuran, bentuk dipilih sesuai tugasnya: garis (tren), peta panas (pola harian),
+   donat (komposisi ≤4 bagian), lolipop (peringkat), kolom (urutan fase), garis bertitik (per bulan).
+   Warna kategori urut tetap: --g1, --g2, --g3; sisanya "Lainnya" abu-abu. Semua ada tooltip & tabel. */
+const WARNA_URUT = ['var(--g1)', 'var(--g2)', 'var(--g3)'], WARNA_LAIN = 'var(--g-lain)';
+const rapiPersen = (n, t) => Math.round(n / Math.max(1, t) * 100);
+// Komposisi ≤ 4 bagian: 3 terbesar + "Lainnya"
+function lipatLainnya(D) {
+  const urut = D.filter(d => d.n).sort((a, b) => b.n - a.n);
+  if (urut.length <= 4) return urut.map((d, i) => Object.assign({ w: WARNA_URUT[i] || WARNA_LAIN }, d));
+  const lain = urut.slice(3).reduce((s, d) => s + d.n, 0);
+  return urut.slice(0, 3).map((d, i) => Object.assign({ w: WARNA_URUT[i] }, d)).concat([{ l: 'Lainnya', n: lain, w: WARNA_LAIN, rinci: urut.slice(3).map(d => d.l + ' ' + d.n).join(', ') }]);
+}
+function donat(D, judulTengah, satuan) {
+  const tot = D.reduce((s, d) => s + d.n, 0), R = 62, T = 22, C = 2 * Math.PI * R, celah = D.length > 1 ? 3 : 0;
+  let jalan = 0;
+  const busur = D.map(d => {
+    const pj = d.n / Math.max(1, tot) * C, s = `<circle class="g-donat-irisan" cx="80" cy="80" r="${R}" stroke="${d.w}" stroke-width="${T}"
+      stroke-dasharray="${Math.max(0.5, pj - celah).toFixed(2)} ${(C - Math.max(0.5, pj - celah)).toFixed(2)}" stroke-dashoffset="${(-jalan).toFixed(2)}"
+      tabindex="0" data-tip="${esc(d.l)}${d.rinci ? ' (' + esc(d.rinci) + ')' : ''}" data-nilai="${fmt(d.n)} ${esc(satuan)} · ${rapiPersen(d.n, tot)}%"/>`;
+    jalan += pj; return s;
+  }).join('');
+  return `<div class="g-donat-wadah">
+    <svg class="g-donat" viewBox="0 0 160 160" role="img" aria-label="${esc(D.map(d => d.l + ' ' + d.n).join(', '))}">
+      <circle cx="80" cy="80" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="${T}"/>
+      <g transform="rotate(-90 80 80)">${busur}</g>
+      <text x="80" y="78" text-anchor="middle" class="g-donat-angka">${fmt(tot)}</text><text x="80" y="97" text-anchor="middle" class="g-donat-ket">${esc(judulTengah)}</text>
+    </svg>
+    <ul class="g-legenda">${D.map(d => `<li><i style="background:${d.w}"></i><span title="${esc(d.rinci || '')}">${esc(d.l)}</span><b>${fmt(d.n)}</b><small>${rapiPersen(d.n, tot)}%</small></li>`).join('')}</ul>
+  </div>`;
+}
+// Lolipop: peringkat (batang tipis + titik), label kiri, angka kanan.
+function lolipop(D, satuan, act) {
+  if (!D.length) return '<p class="catatan">Belum ada data.</p>';
+  const maks = Math.max(1, ...D.map(d => d.n));
+  return `<ol class="g-lolipop">${D.map(d => `<li${act ? ` data-act="${act}" data-v="${esc(d.v || d.l)}" role="button"` : ''} tabindex="0" data-tip="${esc(d.l)}" data-nilai="${fmt(d.n)} ${esc(satuan)}">
+    <span class="g-lolipop-l">${esc(d.l)}</span><span class="g-lolipop-jalur"><span style="width:${Math.max(1, d.n / maks * 100).toFixed(1)}%"></span></span><b>${fmt(d.n)}</b></li>`).join('')}</ol>`;
+}
+// Bagian Negeri/Swasta dll: satu batang 100%.
+function batangBagian(D, satuan) {
+  const tot = D.reduce((s, d) => s + d.n, 0);
+  if (!tot) return '<p class="catatan">Belum ada data.</p>';
+  return `<div class="g-komposisi">${D.filter(d => d.n).map(d => `<span class="g-seg" tabindex="0" style="flex:${d.n};background:${d.w}" data-tip="${esc(d.l)}" data-nilai="${fmt(d.n)} ${esc(satuan)} · ${rapiPersen(d.n, tot)}%"></span>`).join('')}</div>
+    <ul class="g-legenda">${D.map(d => `<li><i style="background:${d.w}"></i><span>${esc(d.l)}</span><b>${fmt(d.n)}</b><small>${rapiPersen(d.n, tot)}%</small></li>`).join('')}</ul>`;
+}
+function tabelMini(kolom, baris) {
+  return `<details class="g-tabel"><summary>Lihat sebagai tabel</summary><div class="d-tabel-wadah"><table class="d-tabel"><thead><tr>${kolom.map((k, i) => `<th${i ? ' class="kanan"' : ''}>${esc(k)}</th>`).join('')}</tr></thead>
+    <tbody>${baris.map(b => `<tr>${b.map((v, i) => `<td${i ? ' class="kanan"' : ''}>${typeof v === 'number' ? fmt(v) : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
 function renderStatistik() {
-  const T = tayang(), klik = T.reduce((s, g) => s + g.clicks, 0);
-  const perFase = FASE.map(f => { const l = T.filter(g => g.fase === f.k); return { l: f.i + ' ' + f.s, n: l.length, sub: fmt(l.reduce((s, g) => s + g.clicks, 0)) + 'x main', act: 'saring-fase', v: f.k }; });
-  const mapel = {}; T.forEach(g => { mapel[g.mapel] = (mapel[g.mapel] || 0) + 1; });
-  const perMapel = Object.keys(mapel).sort((a, b) => mapel[b] - mapel[a]).slice(0, 12).map(m => ({ l: m, n: mapel[m], act: 'cari-game', v: m }));
-  const perKat = KATEGORI.map(k => { const l = T.filter(g => g.kategori === k.n); return { l: k.i + ' ' + k.n, n: l.length, sub: fmt(l.reduce((s, g) => s + g.clicks, 0)) + 'x main', warna: 'var(--' + ({ 'k-gim': 'gim', 'k-mpi': 'mpi', 'k-lab': 'lab' })[k.c] + ')' }; });
-  const bulan = [], kini = new Date();
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(kini.getFullYear(), kini.getMonth() - i, 1), s = new Date(kini.getFullYear(), kini.getMonth() - i + 1, 1);
-    bulan.push({ l: d.toLocaleDateString('id-ID', { month: 'short' }) + (d.getMonth() === 0 || i === 11 ? ' ' + String(d.getFullYear()).slice(2) : ''), n: GAMES.filter(g => g.waktu >= d.getTime() && g.waktu < s.getTime()).length });
-  }
-  const maksB = Math.max(1, ...bulan.map(b => b.n)), nKontributor = T.filter(g => g.sumber === 'kontributor').length;
+  const T = tayang(), klik = T.reduce((s, g) => s + g.clicks, 0), nKontributor = T.filter(g => g.sumber === 'kontributor').length;
   const denganSampul = T.filter(g => amanUrl(g.thumbnail) && String(g.thumbnail).indexOf('data:') !== 0).length;
+  const kat = KATEGORI.map((k, i) => ({ l: k.i + ' ' + k.n, n: T.filter(g => g.kategori === k.n).length, w: WARNA_URUT[i] }));
+  const mapel = {}; T.forEach(g => { mapel[g.mapel] = (mapel[g.mapel] || 0) + 1; });
+  const perMapel = Object.keys(mapel).sort((a, b) => mapel[b] - mapel[a]).slice(0, 10).map(m => ({ l: m, n: mapel[m], v: m }));
+  const main = T.slice().sort((a, b) => b.clicks - a.clicks).slice(0, 8).map(g => ({ l: g.judul, n: g.clicks, v: g.judul }));
+  // Profil kontributor (sheet Kontributor, Code.gs v4)
+  const P = KONTRIBUTOR, hitungP = k => { const o = {}; P.forEach(p => { const v = p[k]; if (v) o[v] = (o[v] || 0) + 1; }); return o; };
+  const jen = hitungP('jenjang'), prov = hitungP('provinsi'), st = hitungP('status');
+  const jenD = lipatLainnya(Object.keys(jen).map(k => ({ l: k, n: jen[k] })));
+  const provD = Object.keys(prov).sort((a, b) => prov[b] - prov[a]).slice(0, 8).map(k => ({ l: k, n: prov[k] }));
+  const stD = [{ l: '🏫 Negeri', n: st.Negeri || 0, w: 'var(--g1)' }, { l: '🏠 Swasta', n: st.Swasta || 0, w: 'var(--g3)' }];
   $('b-statistik').innerHTML = `
     <div class="d-angka-grid">
-      ${kartuAngka('▶️', fmt(klik), 'Total dimainkan', 'dari ' + fmt(T.length) + ' game tayang')}
-      ${kartuAngka('📈', fmt(Math.round(klik / Math.max(1, T.length))), 'Rata-rata per game', 'kali dimainkan')}
+      ${kartuAngka('▶️', fmt(klik), 'Total dimainkan', 'dari ' + fmt(T.length) + ' karya tayang')}
+      ${kartuAngka('📈', fmt(Math.round(klik / Math.max(1, T.length))), 'Rata-rata per karya', 'kali dimainkan')}
       ${kartuAngka('🌱', fmt(nKontributor), 'Karya kontributor', fmt(T.length - nKontributor) + ' pilihan kurator')}
-      ${kartuAngka('🖼️', Math.round(denganSampul / Math.max(1, T.length) * 100) + '%', 'Punya gambar sampul', fmt(T.length - denganSampul) + ' masih otomatis')}
+      ${kartuAngka('🖼️', rapiPersen(denganSampul, T.length) + '%', 'Punya gambar sampul', fmt(T.length - denganSampul) + ' masih otomatis')}
     </div>
-    ${kartuTren()}
-    <div class="d-kartu">
-      <h3>📅 Karya masuk per bulan <small>(12 bulan terakhir, termasuk yang disembunyikan)</small></h3>
-      <div class="d-kolom">${bulan.map(b => `<div class="d-kolom-item" title="${esc(b.l)}: ${b.n} karya"><span class="d-kolom-n">${b.n || ''}</span><span class="d-kolom-batang" style="height:${Math.max(b.n ? 4 : 0, Math.round(b.n / maksB * 100))}%"></span><span class="d-kolom-l">${esc(b.l)}</span></div>`).join('')}</div>
+    ${kartuTrenBeranda('grafikTrenStat', true)}
+    ${HARIAN.length ? `<div class="d-kartu"><h3>🗓️ Peta kunjungan <small>${esc(METRIK[TREN.m][1])} per hari, 26 minggu terakhir · makin gelap makin ramai</small></h3><div class="g-wadah" id="grafikKalender"></div></div>` : ''}
+    <div class="d-dua">
+      <div class="d-kartu"><h3>📚 Komposisi koleksi <small>${fmt(T.length)} karya tayang</small></h3>${donat(kat.filter(d => d.n), 'karya', 'karya')}
+        ${tabelMini(['Kategori', 'Karya'], kat.map(d => [d.l, d.n]))}</div>
+      <div class="d-kartu"><h3>🎯 Karya per fase <small>jumlah karya tayang</small></h3><div class="g-wadah" id="grafikFase"></div>
+        ${tabelMini(['Fase', 'Karya', 'Dimainkan'], FASE.map(f => { const l = T.filter(g => g.fase === f.k); return [f.j, l.length, l.reduce((s, g) => s + g.clicks, 0)]; }))}</div>
     </div>
     <div class="d-dua">
-      <div class="d-kartu"><h3>🗺️ Per fase <small>(jumlah game · kali dimainkan)</small></h3>${batang(perFase)}</div>
-      <div class="d-kartu"><h3>📚 Per kategori</h3>${batang(perKat)}<h3 style="margin-top:18px">📖 Mata pelajaran terbanyak</h3>${batang(perMapel)}</div>
+      <div class="d-kartu"><h3>📖 Mata pelajaran terbanyak <small>klik untuk melihat karyanya</small></h3>${lolipop(perMapel, 'karya', 'cari-game')}</div>
+      <div class="d-kartu"><h3>🔥 Paling sering dimainkan</h3>${lolipop(main, 'kali dimainkan', 'cari-game')}</div>
     </div>
-    <div class="d-dua">
-      <div class="d-kartu"><h3>🔥 10 paling sering dimainkan</h3>${daftarMini(T.slice().sort((a, b) => b.clicks - a.clicks).slice(0, 10), g => fmt(g.clicks) + 'x · ' + esc(faseInfo(g.fase).s) + ' · ' + esc(g.mapel))}</div>
-      <div class="d-kartu"><h3>💤 10 paling jarang dimainkan</h3><p class="catatan">Coba jadikan sorotan atau bagikan ulang agar lebih dikenal.</p>${daftarMini(T.slice().sort((a, b) => a.clicks - b.clicks || b.waktu - a.waktu).slice(0, 10), g => fmt(g.clicks) + 'x · tayang sejak ' + esc(tgl(g.waktu)))}</div>
-    </div>
+    <div class="d-kartu"><h3>📅 Karya masuk per bulan <small>12 bulan terakhir, termasuk yang disembunyikan</small></h3><div class="g-wadah" id="grafikBulan"></div></div>
+    <h2 class="d-subjudul">👩‍🏫 Profil kontributor <span>${fmt(P.length)}</span></h2>
+    ${P.length ? `<div class="d-dua">
+      <div class="d-kartu"><h3>🎒 Jenjang sekolah</h3>${donat(jenD, 'kontributor', 'kontributor')}</div>
+      <div class="d-kartu"><h3>🏫 Status sekolah</h3>${batangBagian(stD, 'kontributor')}<h3 style="margin-top:18px">🗺️ Provinsi terbanyak</h3>${lolipop(provD, 'kontributor')}</div>
+    </div>` : `<div class="d-kosong">Belum ada data. Profil (provinsi, kab/kota, jenjang, status sekolah) terkumpul saat kontributor mengisi data diri di laman Ajukan Karya${VERSI < 4 ? ' — aktif setelah Code.gs versi 4 dipasang' : ''}.</div>`}
+    <div class="d-kartu"><h3>💤 Jarang dimainkan</h3><p class="catatan">Coba jadikan sorotan atau bagikan ulang agar lebih dikenal.</p>${daftarMini(T.slice().sort((a, b) => a.clicks - b.clicks || b.waktu - a.waktu).slice(0, 8), g => fmt(g.clicks) + 'x · tayang sejak ' + esc(tgl(g.waktu)))}</div>
     <p class="catatan">Data kunjungan lengkap (asal kota, perangkat, halaman yang dibuka) ada di <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Web Analytics</a>.</p>`;
+  gambarStatistik();
+}
+function gambarStatistik() { gambarTren('grafikTrenStat'); gambarKalender(); gambarFase(); gambarBulan(); }
+// Peta panas kalender: kolom = minggu, baris = hari. Satu warna, makin gelap makin banyak (5 tingkat).
+function gambarKalender() {
+  const el = $('grafikKalender'); if (!el) return;
+  const minggu = 26, kini = new Date(); kini.setHours(12, 0, 0, 0);
+  const geser = (kini.getDay() + 6) % 7;                    // Senin = baris 0
+  const n = minggu * 7 - (6 - geser), L = deretHarian(TREN.m, n, 0);
+  const maks = Math.max(1, ...L.map(p => p.n || 0));
+  const W = Math.max(280, Math.round(el.clientWidth)), kiri = 30, atas = 18;
+  const sel = Math.max(8, Math.min(30, Math.floor((W - kiri) / minggu) - 3)), jarak = sel + 3, H = atas + jarak * 7 + 26;
+  const tingkat = v => v === null ? -1 : v === 0 ? 0 : Math.min(4, Math.ceil(v / maks * 4));
+  const HARI_P = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  let bulanLalu = -1, lb = '';
+  const kotak = L.map((p, i) => {
+    const kol = Math.floor(i / 7), bar = i % 7, x0 = kiri + kol * jarak, y0 = atas + bar * jarak, t = tingkat(p.n);
+    if (bar === 0 && p.d.getMonth() !== bulanLalu) { bulanLalu = p.d.getMonth(); if (kol < minggu - 1) lb += `<text class="g-sumbu" x="${x0}" y="12">${p.d.toLocaleDateString('id-ID', { month: 'short' })}</text>`; }
+    return `<rect class="g-sel t${t}" x="${x0}" y="${y0}" width="${sel}" height="${sel}" rx="3" tabindex="-1"
+      data-tip="${esc(p.d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }))}" data-nilai="${p.n === null ? 'belum ada data' : fmt(p.n) + ' ' + esc(METRIK[TREN.m][1])}"/>`;
+  }).join('');
+  const leg = [0, 1, 2, 3, 4].map(t => `<rect class="g-sel t${t}" x="${W - 120 + t * 16}" y="${H - 16}" width="12" height="12" rx="3"/>`).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Peta panas ${esc(METRIK[TREN.m][1])} per hari selama 26 minggu">
+    ${lb}${[0, 2, 4].map(b => `<text class="g-sumbu" x="0" y="${atas + b * jarak + sel - 2}">${HARI_P[b]}</text>`).join('')}${kotak}
+    <text class="g-sumbu" x="${W - 128}" y="${H - 6}" text-anchor="end">Sepi</text>${leg}<text class="g-sumbu" x="${W - 36}" y="${H - 6}">Ramai</text></svg>`;
+}
+const LABEL_FASE = { 'Fase Fondasi': 'PAUD', 'Fase A': 'SD 1-2', 'Fase B': 'SD 3-4', 'Fase C': 'SD 5-6', 'Fase D': 'SMP', 'Fase E': 'SMA 10', 'Fase F': 'SMA 11-12', Umum: 'Umum' };
+// Kolom vertikal per fase (urutan jenjang tetap, bukan diurutkan besar-kecil).
+function gambarFase() {
+  const el = $('grafikFase'); if (!el) return;
+  const T = tayang(), D = FASE.map(f => ({ l: f.s, ik: f.i, n: T.filter(g => g.fase === f.k).length, v: f.k }));
+  const W = Math.max(280, Math.round(el.clientWidth)), H = 226, pt = 24, pb = 44, kol = W / D.length, bw = Math.min(40, kol * 0.56), dasar = H - pb;
+  const maks = Math.max(1, ...D.map(d => d.n));
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Jumlah karya per fase">
+    <line class="g-grid" x1="0" x2="${W}" y1="${dasar}" y2="${dasar}"/>
+    ${D.map((d, i) => {
+      const cx = kol * i + kol / 2, h = d.n ? Math.max(3, (dasar - pt) * d.n / maks) : 0, x0 = cx - bw / 2, y0 = dasar - h, rr = Math.min(4, h, bw / 2);
+      const p = h ? `M${x0},${dasar}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + bw - rr}Q${x0 + bw},${y0} ${x0 + bw},${y0 + rr}V${dasar}Z` : '';
+      return `<g class="g-kolom" tabindex="0" data-act="saring-fase" data-v="${esc(d.v)}" role="button" data-tip="${esc(d.ik + ' ' + d.l)}" data-nilai="${fmt(d.n)} karya">
+        <rect class="g-sentuh" x="${kol * i}" y="${pt - 12}" width="${kol}" height="${dasar - pt + 12}"/>${p ? `<path class="g-batang" d="${p}"/>` : ''}
+        <text class="g-nilai" x="${cx}" y="${y0 - 6}" text-anchor="middle">${d.n || ''}</text>
+        <text x="${cx}" y="${H - 24}" text-anchor="middle" font-size="14">${d.ik}</text><text class="g-sumbu" x="${cx}" y="${H - 6}" text-anchor="middle" style="font-size:${kol < 64 ? 10 : 11}px">${esc(LABEL_FASE[d.v] || d.l)}</text></g>`;
+    }).join('')}</svg>`;
+}
+// Garis bertitik: jumlah karya masuk per bulan.
+function gambarBulan() {
+  const el = $('grafikBulan'); if (!el) return;
+  const kini = new Date(), B = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(kini.getFullYear(), kini.getMonth() - i, 1), s = new Date(kini.getFullYear(), kini.getMonth() - i + 1, 1);
+    B.push({ d: d, n: GAMES.filter(g => g.waktu >= d.getTime() && g.waktu < s.getTime()).length });
+  }
+  const W = Math.max(280, Math.round(el.clientWidth)), H = 200, pl = 34, pr = 16, pt = 24, pb = 28;
+  const maks = Math.max(1, ...B.map(b => b.n)), st = langkahRapi(maks), atasN = Math.ceil(maks / st) * st;
+  const x = i => pl + i * (W - pl - pr) / 11, y = v => pt + (H - pt - pb) * (1 - v / atasN);
+  const grid = []; for (let v = 0; v <= atasN; v += st) grid.push(`<line class="g-grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="g-sumbu" x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
+  const garis = B.map((b, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(b.n).toFixed(1)).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Karya masuk per bulan, 12 bulan terakhir">
+    ${grid.join('')}<path class="g-garis g-garis-2" d="${garis}"/>
+    ${B.map((b, i) => `<g class="g-kolom" tabindex="0" data-tip="${esc(b.d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }))}" data-nilai="${fmt(b.n)} karya masuk">
+      <rect class="g-sentuh" x="${x(i) - (W - pl - pr) / 22}" y="0" width="${(W - pl - pr) / 11}" height="${H}"/>
+      <circle class="g-titik-tetap" cx="${x(i)}" cy="${y(b.n)}" r="5"/>
+      ${b.n === maks || i === 11 ? `<text class="g-nilai" x="${x(i)}" y="${y(b.n) - 10}" text-anchor="middle">${b.n}</text>` : ''}
+      ${W >= 520 || i % 2 === 1 ? `<text class="g-sumbu" x="${x(i)}" y="${H - 8}" text-anchor="middle">${b.d.toLocaleDateString('id-ID', { month: 'short' })}${b.d.getMonth() === 0 ? ' ' + String(b.d.getFullYear()).slice(2) : ''}</text>` : ''}</g>`).join('')}</svg>`;
+}
+
+/* ================= IMPOR RIWAYAT KUNJUNGAN LAMA ================= */
+const tombolImpor = () => `<div class="d-tombol-baris" style="margin-top:10px"><button type="button" class="btn btn-sm btn-soft" data-act="impor-harian">📥 Impor riwayat kunjungan lama</button></div>`;
+function bacaCSVHarian(teks) {
+  const hasil = [], bulan = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+  const tanggal = s => {
+    s = String(s || '').trim().replace(/^"|"$/g, '');
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+    m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+    m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/); if (m && bulan[m[2].toLowerCase()]) return m[3] + '-' + String(bulan[m[2].toLowerCase()]).padStart(2, '0') + '-' + m[1].padStart(2, '0');
+    return '';
+  };
+  const angka = s => { const t = String(s === undefined ? '' : s).trim().replace(/^"|"$/g, '').replace(/[.\s](?=\d{3}\b)/g, ''); return t === '' || !/^\d+$/.test(t) ? null : Number(t); };
+  String(teks || '').split(/\r?\n/).forEach(baris => {
+    const k = baris.split(/[;,\t]/); const t = tanggal(k[0]);
+    if (!t) return;
+    hasil.push({ tanggal: t, kunjungan: angka(k[1]), unik: angka(k[2]), dimainkan: angka(k[3]) });
+  });
+  return hasil;
+}
+function bukaImporHarian() {
+  if (perluVersi(4)) return;
+  const pertama = HARIAN.filter(h => !h.impor).map(h => h.tanggal).sort()[0] || '';
+  bukaDialog('📥 Impor riwayat kunjungan lama', `
+    <p class="catatan">Hitungan harian di server baru mulai ${pertama ? '<b>' + esc(new Date(pertama + 'T12:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })) + '</b>' : 'baru-baru ini'}. Riwayat sebelum tanggal itu bisa diisi dari catatan lain (mis. Cloudflare Web Analytics, Google Analytics, atau catatan manual). Angka hitungan server tidak akan tertimpa.</p>
+    <p class="catatan"><b>Format:</b> satu baris per hari — <code>tanggal, kunjungan, pengunjung baru, dimainkan</code>. Kolom selain kunjungan boleh kosong. Tanggal boleh <code>2026-03-15</code> atau <code>15/03/2026</code>.</p>
+    <div class="field"><label for="imporFile">Unggah file CSV</label><input type="file" id="imporFile" accept=".csv,.txt,text/csv"></div>
+    <div class="field"><label for="imporTeks">… atau tempel di sini</label><textarea id="imporTeks" class="input" rows="7" placeholder="2026-06-01, 120, 45&#10;2026-06-02, 98, 30"></textarea></div>
+    <p class="catatan" id="imporRingkas"></p>
+    <div class="d-tombol-baris"><button type="button" class="btn btn-primary btn-sm" id="btnImporKirim" disabled>Impor</button><button type="button" class="btn btn-ghost btn-sm" data-act="tutup-dialog">Batal</button></div>`);
+  let data = [];
+  const ringkas = () => {
+    data = bacaCSVHarian($('imporTeks').value).filter(d => !pertama || d.tanggal < pertama);
+    const semua = bacaCSVHarian($('imporTeks').value).length;
+    $('imporRingkas').innerHTML = data.length ? `✅ ${fmt(data.length)} hari siap diimpor (${esc(data[0].tanggal)} s.d. ${esc(data[data.length - 1].tanggal)}), total ${fmt(data.reduce((s, d) => s + (d.kunjungan || 0), 0))} kunjungan.${semua > data.length ? ` ${fmt(semua - data.length)} baris dilewati karena tanggalnya sudah tercatat server.` : ''}`
+      : semua ? 'Semua tanggal sudah tercatat oleh server.' : '';
+    $('btnImporKirim').disabled = !data.length;
+  };
+  $('imporTeks').addEventListener('input', ringkas);
+  $('imporFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { $('imporTeks').value = String(rd.result || ''); ringkas(); }; rd.readAsText(f); });
+  $('btnImporKirim').addEventListener('click', async () => {
+    data.sort((a, b) => a.tanggal < b.tanggal ? -1 : 1);
+    const b = $('btnImporKirim'); b.disabled = true; b.textContent = 'Mengimpor…';
+    const j = await kirim({ action: 'impor_harian', baris: data });
+    if (j && j.ok) { tutupDialog(); toast('📥 ' + fmt(j.jumlah) + ' hari riwayat diimpor.'); TREN.r = 365; muatSemua(true); }
+    else { b.disabled = false; b.textContent = 'Impor'; toast((j && j.error) || 'Gagal mengimpor.'); }
+  });
+}
+
+/* ================= CATATAN AKTIVITAS ================= */
+let AKTIVITAS = [], AKT_DIMUAT = 0;
+const AKT = { q: '', jenis: '', tampil: 100 };
+const JENIS_AKT = { admin: '🛠️ Admin', kontributor: '🌱 Kontributor', pengunjung: '👀 Pengunjung' };
+const AKSI_PUBLIK_AKT = ['Ajukan karya', 'Login kontributor', 'Ubah profil kontributor'];
+const AKSI_PENGUNJUNG_AKT = ['Kirim testimoni', 'Kirim pesan', 'Kirim foto galeri', 'Lapor game bermasalah'];
+const jenisAkt = a => AKSI_PUBLIK_AKT.indexOf(a.aksi) !== -1 ? 'kontributor' : AKSI_PENGUNJUNG_AKT.indexOf(a.aksi) !== -1 ? 'pengunjung' : 'admin';
+const IKON_AKT = { 'Ajukan karya': '🚀', 'Login kontributor': '🔑', 'Login admin': '🔐', 'Kirim testimoni': '💬', 'Kirim pesan': '✉️', 'Kirim foto galeri': '📸', 'Lapor game bermasalah': '⚠️',
+  'Ubah profil kontributor': '🪪', 'Tambah karya': '➕', 'Ubah karya': '✏️', 'Hapus karya': '🗑️', 'Setujui ajuan': '✅', 'Hapus banyak karya': '🗑️', 'Ubah banyak karya': '🗂️',
+  'Simpan pengaturan': '⚙️', 'Atur testimoni': '⭐', 'Hapus testimoni': '🗑️', 'Kirim email ke pengaju': '📧', 'Kirim email massal': '📨', 'Impor riwayat kunjungan': '📥' };
+async function muatAktivitas(paksa) {
+  if (VERSI < 4) return;
+  if (!paksa && Date.now() - AKT_DIMUAT < 60000) return;
+  const j = await kirim({ action: 'aktivitas', batas: 1500 });
+  if (j && j.ok) { AKTIVITAS = j.data || []; AKT_DIMUAT = Date.now(); }
+}
+function renderAktivitas() {
+  const b = $('b-aktivitas');
+  if (VERSI < 4) { b.innerHTML = '<div class="info-box d-peringatan">🔧 Catatan Aktivitas aktif setelah Code.gs versi 4 dipasang & di-deploy.</div>'; return; }
+  if (!AKT_DIMUAT) { b.innerHTML = '<p class="catatan">⏳ Memuat catatan aktivitas…</p>'; muatAktivitas(true).then(() => { if (bagianAktif() === 'aktivitas') renderAktivitas(); }); return; }
+  const q = AKT.q.toLowerCase().trim();
+  const L = AKTIVITAS.filter(a => (!AKT.jenis || jenisAkt(a) === AKT.jenis) && (!q || (a.pelaku + ' ' + a.aksi + ' ' + a.detail).toLowerCase().indexOf(q) !== -1));
+  const hariIni = AKTIVITAS.filter(a => Date.now() - a.waktu < HARI).length, ajuan7 = AKTIVITAS.filter(a => a.aksi === 'Ajukan karya' && Date.now() - a.waktu < 7 * HARI).length;
+  const login7 = AKTIVITAS.filter(a => a.aksi === 'Login kontributor' && Date.now() - a.waktu < 7 * HARI).length;
+  let hariLalu = '';
+  const baris = L.slice(0, AKT.tampil).map(a => {
+    const d = new Date(a.waktu), hk = d.toDateString(), kep = hk !== hariLalu ? `<li class="d-akt-hari">${esc(d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</li>` : '';
+    hariLalu = hk;
+    return kep + `<li class="d-akt j-${jenisAkt(a)}"><span class="d-akt-ikon" aria-hidden="true">${IKON_AKT[a.aksi] || '•'}</span>
+      <span class="d-akt-isi"><b>${esc(a.aksi)}</b>${a.detail ? `<span>${esc(a.detail)}</span>` : ''}<small>${esc(a.pelaku)}</small></span>
+      <time datetime="${new Date(a.waktu).toISOString()}" title="${esc(d.toLocaleString('id-ID'))}">${esc(d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))}</time></li>`;
+  }).join('');
+  b.innerHTML = `
+    <div class="d-angka-grid">
+      ${kartuAngka('🕒', fmt(hariIni), 'Aktivitas 24 jam', 'semua jenis')}
+      ${kartuAngka('🚀', fmt(ajuan7), 'Ajuan 7 hari', 'karya dikirim kontributor')}
+      ${kartuAngka('🔑', fmt(login7), 'Login kontributor', 'dalam 7 hari')}
+      ${kartuAngka('🗂️', fmt(AKTIVITAS.length), 'Catatan dimuat', 'terbaru ' + (AKTIVITAS[0] ? relatif(AKTIVITAS[0].waktu) : '-'))}
+    </div>
+    <div class="d-alat">
+      <input type="search" class="input" id="aktCari" placeholder="Cari nama, email, judul karya…" value="${esc(AKT.q)}" aria-label="Cari aktivitas">
+      <div class="d-segmen" role="group" aria-label="Jenis aktivitas"><button type="button" data-act="akt-jenis" data-v="" aria-pressed="${!AKT.jenis}">Semua</button>${Object.keys(JENIS_AKT).map(k => `<button type="button" data-act="akt-jenis" data-v="${k}" aria-pressed="${AKT.jenis === k}">${JENIS_AKT[k]}</button>`).join('')}</div>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="akt-muat">🔄 Muat ulang</button>
+    </div>
+    <div class="d-kartu">${L.length ? `<ul class="d-akt-daftar">${baris}</ul>${L.length > AKT.tampil ? `<button type="button" class="btn btn-ghost btn-sm btn-block" data-act="akt-lagi">Tampilkan lagi (${fmt(L.length - AKT.tampil)})</button>` : ''}` : '<div class="d-kosong">Belum ada aktivitas yang cocok.</div>'}</div>
+    <p class="catatan">Kunjungan & klik main tidak dicatat di sini agar daftar tetap ringkas (lihat Statistik). Catatan tertua dibuang otomatis setelah ±4.000 baris.</p>`;
+  const inp = $('aktCari');
+  inp.addEventListener('input', () => { AKT.q = inp.value; AKT.tampil = 100; const pos = inp.selectionStart; renderAktivitas(); const x = $('aktCari'); x.focus(); try { x.setSelectionRange(pos, pos); } catch (e) {} });
+}
+
+/* ================= TESTIMONI ================= */
+function bintangTeks(n) { n = Math.max(1, Math.min(5, Number(n) || 5)); return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+function renderTestimoni() {
+  const b = $('b-testimoni');
+  if (VERSI < 4) { b.innerHTML = '<div class="info-box d-peringatan">🔧 Testimoni aktif setelah Code.gs versi 4 dipasang & di-deploy.</div>'; return; }
+  const M = TESTIMONI.filter(t => t.status !== 'tampil').sort((a, c) => c.waktu - a.waktu), Tm = TESTIMONI.filter(t => t.status === 'tampil').sort((a, c) => c.waktu - a.waktu);
+  const kartu = t => `<article class="d-testi">
+    <div class="d-testi-kepala"><span class="d-testi-bintang" aria-label="${t.bintang} dari 5 bintang">${bintangTeks(t.bintang)}</span><small>${esc(relatif(t.waktu))}</small></div>
+    <p>“${esc(t.pesan)}”</p>
+    <p class="d-testi-oleh"><b>${esc(t.nama)}</b> · ${esc(t.peran)}${t.asal ? ' · ' + esc(t.asal) : ''}</p>
+    <div class="d-tombol-baris">${t.status === 'tampil'
+      ? `<button class="btn btn-sm btn-ghost" data-act="testi-status" data-id="${esc(t.id)}" data-v="menunggu">🙈 Sembunyikan</button>`
+      : `<button class="btn btn-sm btn-success" data-act="testi-status" data-id="${esc(t.id)}" data-v="tampil">✅ Setujui & tampilkan</button>`}
+      <button class="btn btn-sm btn-danger" data-act="testi-hapus" data-id="${esc(t.id)}">🗑️ Hapus</button></div></article>`;
+  b.innerHTML = `<p class="catatan" style="margin-bottom:12px">Testimoni dikirim pengunjung dari beranda portal (bagian "Kata mereka") dan baru tampil setelah Anda setujui.</p>
+    <h2 class="d-subjudul">⏳ Menunggu persetujuan <span>${M.length}</span></h2>
+    ${M.length ? `<div class="d-testi-grid">${M.map(kartu).join('')}</div>` : '<div class="d-kosong">Tidak ada testimoni yang menunggu.</div>'}
+    <h2 class="d-subjudul">⭐ Tampil di portal <span>${Tm.length}</span></h2>
+    ${Tm.length ? `<div class="d-testi-grid">${Tm.map(kartu).join('')}</div>` : '<div class="d-kosong">Belum ada testimoni yang tampil.</div>'}`;
+}
+async function aturTestimoni(id, status) {
+  const j = await kirim({ action: 'atur_testimoni', testimoniId: id, status: status });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal.'); return; }
+  const t = TESTIMONI.find(x => x.id === id); if (t) t.status = j.status;
+  toast(status === 'tampil' ? '⭐ Testimoni ditampilkan di portal.' : 'Testimoni disembunyikan.'); renderSemua();
+}
+async function hapusTestimoni(id) {
+  if (!confirm('Hapus testimoni ini? Tidak bisa dibatalkan.')) return;
+  const j = await kirim({ action: 'hapus_testimoni', testimoniId: id });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal menghapus.'); return; }
+  TESTIMONI = TESTIMONI.filter(x => x.id !== id); toast('Testimoni dihapus.'); renderSemua();
 }
 
 /* ================= LACI: TAMBAH / EDIT GAME ================= */
@@ -930,7 +1212,7 @@ function bukaLaci(id) {
   $('btnSimpanGame').textContent = g ? 'Simpan perubahan' : 'Simpan game';
   if (g) {
     $('inJudul').value = g.judul; $('inKategori').value = g.kategori; $('inSumber').value = g.sumber;
-    $('inFase').value = g.fase; $('inMapel').value = g.mapel; $('inCreator').value = g.creator === '-' ? '' : g.creator; $('inSekolah').value = g.sekolah || '';
+    $('inFase').value = g.fase; $('inMapel').value = g.mapel; $('inTopik').value = g.topik || ''; $('inCreator').value = g.creator === '-' ? '' : g.creator; $('inSekolah').value = g.sekolah || '';
     $('inUrl').value = g.url || ''; $('inThumb').value = String(g.thumbnail || '').indexOf('data:') === 0 ? '' : (g.thumbnail || ''); $('inVideo').value = g.video || '';
     $('inTujuan').value = g.tujuan || ''; $('inDeskripsi').value = g.deskripsi || '';
     $('inSorotan').checked = !!g.sorot; $('inSembunyi').checked = !!g.sembunyi;
@@ -967,7 +1249,7 @@ $('inThumb').addEventListener('input', () => {
   if (amanUrl(u)) { $('inThumbPreview').src = u; $('inThumbPreview').hidden = false; } else if (!thumbAdmin) $('inThumbPreview').hidden = true;
 });
 const dataGame = g => ({
-  id: g.id, judul: g.judul, kategori: g.kategori, sumber: g.sumber, fase: g.fase, mapel: g.mapel, creator: g.creator, sekolah: g.sekolah,
+  id: g.id, judul: g.judul, kategori: g.kategori, sumber: g.sumber, fase: g.fase, mapel: g.mapel, topik: g.topik || '', creator: g.creator, sekolah: g.sekolah,
   url: g.url, thumbnail: g.thumbnail, video: g.video || '', tujuan: g.tujuan || '', deskripsi: g.deskripsi || '', sorot: !!g.sorot, sembunyi: !!g.sembunyi,
   clicks: g.clicks, waktu: g.waktu
 });
@@ -986,7 +1268,7 @@ $('formGameAdmin').addEventListener('submit', async e => {
   const id = $('editGameId').value, lama = id ? cariGame(id) : null;
   const p = {
     id: id || 'gm-' + Date.now().toString(36), judul: $('inJudul').value.trim(), kategori: $('inKategori').value, sumber: $('inSumber').value,
-    fase: $('inFase').value, mapel: normMapel($('inMapel').value), creator: $('inCreator').value.trim(), sekolah: $('inSekolah').value.trim(),
+    fase: $('inFase').value, mapel: normMapel($('inMapel').value), topik: $('inTopik').value.trim(), creator: $('inCreator').value.trim(), sekolah: $('inSekolah').value.trim(),
     url: $('inUrl').value.trim(), thumbnail: thumbAdmin || $('inThumb').value.trim(), video: $('inVideo').value.trim(), tujuan: $('inTujuan').value.trim(),
     deskripsi: $('inDeskripsi').value.trim(), sorot: $('inSorotan').checked, sembunyi: $('inSembunyi').checked,
     clicks: lama ? lama.clicks : 0, waktu: lama && lama.waktu ? lama.waktu : Date.now()
@@ -1182,20 +1464,6 @@ function jumlahHari(k, n) {
   return HARIAN.filter(h => h.tanggal >= mulai).reduce((s, h) => s + (Number(h[k]) || 0), 0);
 }
 function tglKunci(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function kartuTren() {
-  if (!HARIAN.length) return `<div class="d-kartu"><h3>📈 Tren harian</h3><p class="catatan">${VERSI >= 2 ? 'Data harian mulai dicatat sejak Code.gs versi baru dipasang. Grafik muncul setelah ada kunjungan.' : 'Aktif setelah Code.gs versi baru dipasang & di-deploy.'}</p></div>`;
-  const peta = {}; HARIAN.forEach(h => { peta[h.tanggal] = h; });
-  const hari = [];
-  for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); hari.push(d); }
-  const grafik = (k, warna) => {
-    const n = hari.map(d => Number((peta[tglKunci(d)] || {})[k]) || 0), maks = Math.max(1, ...n), iMaks = n.lastIndexOf(maks);
-    return `<div class="d-kolom d-kolom-30">${hari.map((d, i) => `<div class="d-kolom-item" title="${d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}: ${n[i]}"><span class="d-kolom-n">${n[i] && (i === iMaks || i === 29) ? n[i] : ''}</span><span class="d-kolom-batang" style="height:${Math.max(n[i] ? 4 : 0, Math.round(n[i] / maks * 100))}%;${warna ? 'background:' + warna : ''}"></span><span class="d-kolom-l">${i % 5 === 4 || i === 29 ? d.getDate() + '/' + (d.getMonth() + 1) : ''}</span></div>`).join('')}</div>`;
-  };
-  return `<div class="d-dua">
-    <div class="d-kartu"><h3>▶️ Dimainkan per hari <small>30 hari terakhir · ${fmt(jumlahHari('dimainkan', 7))} dalam 7 hari</small></h3>${grafik('dimainkan')}</div>
-    <div class="d-kartu"><h3>👀 Kunjungan per hari <small>30 hari terakhir · ${fmt(jumlahHari('kunjungan', 7))} dalam 7 hari</small></h3>${grafik('kunjungan', 'linear-gradient(180deg,var(--mpi),#0369A1)')}</div>
-  </div>`;
-}
 function renderLaporan() {
   const terbuka = LAPORAN.filter(l => l.status === 'baru'), kel = {};
   terbuka.forEach(l => { (kel[l.gameId] = kel[l.gameId] || []).push(l); });
@@ -1346,8 +1614,14 @@ document.addEventListener('click', e => {
     case 'unduh-csv': unduhCSV(); break;
     case 'unduh-json': unduhJSON(); break;
     case 'rapikan-terapkan': terapkanRapikan(); break;
-    case 'tren-m': TREN.m = v; renderBeranda(); break;
-    case 'tren-r': TREN.r = Number(v); renderBeranda(); break;
+    case 'tren-m': TREN.m = v; renderBagian(bagianAktif()); break;
+    case 'tren-r': TREN.r = Number(v); renderBagian(bagianAktif()); break;
+    case 'impor-harian': bukaImporHarian(); break;
+    case 'akt-jenis': AKT.jenis = v; AKT.tampil = 100; renderAktivitas(); break;
+    case 'akt-muat': muatAktivitas(true).then(renderAktivitas); break;
+    case 'akt-lagi': AKT.tampil += 150; renderAktivitas(); break;
+    case 'testi-status': aturTestimoni(id, v); break;
+    case 'testi-hapus': hapusTestimoni(id); break;
     case 'gabung-kreator': gabungKreator(); break;
     case 'sinkron-email': sinkronEmail(el); break;
     case 'email-kreator': aturEmailKreator(v); break;

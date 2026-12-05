@@ -1071,3 +1071,18 @@ a.kartu-judul{color:inherit;text-decoration:none}
 .popup-pasang-isi p{font-size:.86rem;color:var(--ink-2)}
 .popup-pasang-tombol{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 @media (min-width:721px){.popup-pasang{left:auto;right:24px;bottom:24px;transform:translateY(24px)}.popup-pasang.tampil{transform:none}}
+
+/* ===== v29: testimoni di beranda ===== */
+.testi-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,340px);gap:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
+.testi{margin:0;scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm)}
+.testi-bintang{color:#F59E0B;letter-spacing:2px;font-size:1rem}
+.testi-bintang span{color:var(--line-2)}
+.testi blockquote{margin:0;color:var(--ink);line-height:1.6;font-size:.95rem;flex:1}
+.testi figcaption{display:flex;align-items:center;gap:10px;line-height:1.3}
+.testi figcaption span:last-child{display:flex;flex-direction:column;min-width:0}
+.testi figcaption small{color:var(--ink-3);font-size:.78rem}
+.bintang-pilih{display:flex;gap:4px}
+.bintang-pilih button{font-size:1.9rem;line-height:1;color:var(--line-2);padding:2px 4px;border-radius:8px;transition:transform .12s,color .12s}
+.bintang-pilih button.nyala{color:#F59E0B}
+.bintang-pilih button:hover{transform:scale(1.12)}
+@media (max-width:640px){.testi-row{grid-auto-columns:84%}}

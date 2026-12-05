@@ -241,7 +241,7 @@ function normalGame(g) {
 /* ================= ALAMAT PENDEK GAME: yukmain.id/judul-game =================
    Aturan ini juga dibaca oleh tools/buat-halaman-game.mjs (halaman per game untuk Google & WhatsApp).
    Jangan ubah nama/bentuk fungsi slugDasar & buatPetaSlug tanpa memeriksa skrip itu. */
-const SLUG_CADANGAN = ['assets', 'backend', 'tools', 'index', '404', 'sitemap', 'robots', 'manifest', 'sw', 'api', 'admin', 'paket', 'game', 'g', 'cv', 'karya', 'setor', 'taneyan', 'papan-data-sd', 'presentasi-mitra'];
+const SLUG_CADANGAN = ['assets', 'backend', 'tools', 'index', '404', 'sitemap', 'robots', 'manifest', 'sw', 'api', 'admin', 'paket', 'game', 'g', 'cv', 'karya', 'setor', 'taneyan', 'papan-data-sd', 'presentasi-mitra', 'kirim', 'main', 'privasi', 'data'];
 function slugDasar(t) {
   let s = String(t || '');
   if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
