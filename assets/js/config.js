@@ -63,5 +63,5 @@ const CONFIG = {
   // Login dengan akun Google (kontributor & admin). Tempel "Client ID" dari Google Cloud Console
   // (…apps.googleusercontent.com), lalu isi juga GOOGLE_CLIENT_ID yang sama di Script Properties Apps Script.
   // Kosong = login Google mati: ajuan karya tetap tanpa login, admin masuk dengan nama pengguna & sandi.
-  GOOGLE_CLIENT_ID: ''
+  GOOGLE_CLIENT_ID: '995158052731-lvk79r8mdur6ms94i3vcnhfrer43ddom.apps.googleusercontent.com'
 };

@@ -117,7 +117,8 @@ function bangunDataPublik_() {
     .map(r => ({ id: String(r[0] || ''), judul: String(r[1] || ''), url: String(r[2] || ''), deskripsi: String(r[3] || ''), pengirim: String(r[4] || '') }))
     .filter(g => g.url);
 
-  return { ok: true, data: games, komentar: komentar, galeri: galeri, settings: ambilPengaturan_(ss) };
+  return { ok: true, data: games, komentar: komentar, galeri: galeri, settings: ambilPengaturan_(ss),
+    loginGoogle: !!PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID') };
 }
 
 /* ===================== POST: aksi ===================== */

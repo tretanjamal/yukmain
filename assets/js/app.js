@@ -9,6 +9,7 @@
 
 /* ================= STATE ================= */
 let GAMES = [], KOMENTAR = [], GALERI = [];
+let LOGIN_SERVER = false;   // true bila Code.gs sudah punya GOOGLE_CLIENT_ID (dari data publik)
 let SETTINGS = {
   nama_pengembang: 'Jamaluddin (Tretan Jamal)', bio_pengembang: 'Guru & pengembang media pembelajaran interaktif.',
   foto_pengembang: '', link_saweria: 'https://saweria.co', sosmed_instagram: '', sosmed_youtube: '', sosmed_portofolio: '',
@@ -89,6 +90,7 @@ async function initData() {
     if (Array.isArray(j.galeri)) GALERI = j.galeri;
     if (j.online) $('statOnlineUsers').textContent = $('statOnline').textContent = fmt(j.online);
     if (j.settings) SETTINGS = Object.assign(SETTINGS, j.settings);
+    LOGIN_SERVER = !!j.loginGoogle;
   } catch (e) {
     console.warn('Memakai data tersimpan di perangkat:', e);
     if (!GAMES.length) { tampilkanToast('Tidak bisa memuat data. Periksa koneksi internet lalu muat ulang.'); Pemuat.gagal(); }
@@ -752,7 +754,8 @@ $('formAjukanKarya').addEventListener('submit', async e => {
 /* ================= AKUN KONTRIBUTOR (login Google sebelum ajukan karya) ================= */
 const KUNCI_AKUN = 'yukmain_kontributor';
 let AKUN = (() => { const a = baca(KUNCI_AKUN, null); return a && a.sesi && a.exp > Date.now() ? a : null; })();
-const loginKontributor = () => !!CONFIG.GOOGLE_CLIENT_ID;
+// Login wajib hanya bila Client ID terpasang DI SINI dan server (Code.gs) juga sudah mengaktifkannya.
+const loginKontributor = () => !!CONFIG.GOOGLE_CLIENT_ID && LOGIN_SERVER;
 function simpanAkun(a) { AKUN = a; if (a) simpan(KUNCI_AKUN, a); else { try { localStorage.removeItem(KUNCI_AKUN); } catch (e) {} } }
 const INFO_AJUKAN = $('ajukanInfo').innerHTML;
 function petaSekolahPortal() {
