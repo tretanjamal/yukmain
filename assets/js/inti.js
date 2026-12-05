@@ -101,7 +101,18 @@ const MAPEL_SD = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia',
 const MAPEL_SMP = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'IPA', 'IPS', 'Bahasa Inggris', 'PJOK', 'Informatika'], MAPEL_SENI, ['Prakarya', 'Koding & Kecerdasan Artifisial']);
 const MAPEL_SMA = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Bahasa Inggris', 'PJOK', 'Sejarah', 'Informatika', 'IPA', 'Fisika', 'Kimia', 'Biologi', 'IPS', 'Sosiologi', 'Ekonomi', 'Geografi'], MAPEL_SENI, ['Prakarya dan Kewirausahaan', 'Koding & Kecerdasan Artifisial']);
 const MAPEL_SMA_LANJUT = ['Matematika Tingkat Lanjut', 'Bahasa Indonesia Tingkat Lanjut', 'Bahasa Inggris Tingkat Lanjut', 'Antropologi', 'Bahasa Jepang', 'Bahasa Jerman', 'Bahasa Mandarin', 'Bahasa Prancis', 'Bahasa Korea'];
-const MAPEL_SMK = ['Projek IPAS', 'Dasar-dasar Program Keahlian', 'Konsentrasi Keahlian', 'Projek Kreatif dan Kewirausahaan'];
+// SMK (Kurikulum Merdeka): kelompok umum + kejuruan; program keahlian dipakai guru produktif sebagai "mapel".
+const MAPEL_SMK_UMUM = MAPEL_AGAMA.concat(['Pendidikan Pancasila', 'Bahasa Indonesia', 'PJOK', 'Sejarah', 'Seni Budaya']);
+const MAPEL_SMK_E = ['Matematika', 'Bahasa Inggris', 'Informatika', 'Projek IPAS', 'Dasar-dasar Program Keahlian', 'Koding & Kecerdasan Artifisial'];
+const MAPEL_SMK_F = ['Matematika', 'Bahasa Inggris', 'Konsentrasi Keahlian', 'Projek Kreatif dan Kewirausahaan', 'Praktik Kerja Lapangan (PKL)', 'Mata Pelajaran Pilihan', 'Koding & Kecerdasan Artifisial'];
+const PROGRAM_KEAHLIAN_SMK = ['Agribisnis Perikanan', 'Agribisnis Tanaman', 'Agribisnis Ternak', 'Agriteknologi Pengolahan Hasil Pertanian', 'Akuntansi dan Keuangan Lembaga',
+  'Animasi', 'Broadcasting dan Perfilman', 'Desain dan Produksi Busana', 'Desain dan Produksi Kriya', 'Desain Komunikasi Visual', 'Desain Pemodelan dan Informasi Bangunan',
+  'Farmasi', 'Kecantikan dan Spa', 'Kehutanan', 'Kimia Analisis', 'Kuliner', 'Layanan Kesehatan', 'Manajemen Perkantoran dan Layanan Bisnis', 'Nautika Kapal Niaga',
+  'Nautika Kapal Penangkap Ikan', 'Pekerjaan Sosial', 'Pemasaran', 'Pengembangan Perangkat Lunak dan Gim', 'Perhotelan', 'Seni Pertunjukan', 'Seni Rupa',
+  'Sistem Informasi, Jaringan, dan Aplikasi', 'Teknik Elektronika', 'Teknik Energi Terbarukan', 'Teknik Furnitur', 'Teknik Geologi Pertambangan', 'Teknik Geospasial',
+  'Teknik Jaringan Komputer dan Telekomunikasi', 'Teknik Kimia Industri', 'Teknik Komputer dan Jaringan', 'Teknik Konstruksi dan Perumahan', 'Teknik Konstruksi Kapal',
+  'Teknik Ketenagalistrikan', 'Teknik Logistik', 'Teknik Mesin', 'Teknik Otomotif', 'Teknik Pengelasan dan Fabrikasi Logam', 'Teknik Perminyakan', 'Teknik Pesawat Udara',
+  'Teknik Tekstil', 'Teknika Kapal Niaga', 'Teknika Kapal Penangkap Ikan', 'Teknologi Laboratorium Medik', 'Usaha Layanan Wisata'];
 const MAPEL_MA = MAPEL_MADRASAH.concat(['Ilmu Tafsir', 'Ilmu Hadis', 'Ushul Fikih', 'Ilmu Kalam', 'Akhlak']);
 const MAPEL_FASE = {
   'Fase Fondasi': [['PAUD / TK (elemen capaian)', ['Nilai Agama dan Budi Pekerti', 'Jati Diri', 'Literasi', 'Matematika', 'Sains', 'Teknologi dan Rekayasa', 'Seni']], ['RA', ['Pendidikan Agama Islam (RA)']]],
@@ -109,8 +120,11 @@ const MAPEL_FASE = {
   'Fase B': [['SD', MAPEL_SD], ['MI', MAPEL_MADRASAH]],
   'Fase C': [['SD', MAPEL_SD.concat(['Koding & Kecerdasan Artifisial'])], ['MI', MAPEL_MADRASAH]],
   'Fase D': [['SMP', MAPEL_SMP], ['MTs', MAPEL_MADRASAH]],
-  'Fase E': [['SMA', MAPEL_SMA], ['SMK', MAPEL_SMK], ['MA', MAPEL_MA]],
-  'Fase F': [['SMA', MAPEL_SMA.concat(MAPEL_SMA_LANJUT)], ['SMK', MAPEL_SMK], ['MA', MAPEL_MA]]
+  'Fase E': [['SMA', MAPEL_SMA], ['MA', MAPEL_MA]],
+  'Fase F': [['SMA', MAPEL_SMA.concat(MAPEL_SMA_LANJUT)], ['MA', MAPEL_MA]],
+  // Pilihan SMK di form: nilainya "SMK:Fase E/F", yang disimpan tetap "Fase E/F".
+  'SMK:Fase E': [['SMK – umum', MAPEL_SMK_UMUM], ['SMK – kejuruan', MAPEL_SMK_E], ['SMK – program keahlian', PROGRAM_KEAHLIAN_SMK]],
+  'SMK:Fase F': [['SMK – umum', MAPEL_SMK_UMUM], ['SMK – kejuruan', MAPEL_SMK_F], ['SMK – program keahlian', PROGRAM_KEAHLIAN_SMK]]
 };
 const LABEL_MAPEL = { PAI: 'Pendidikan Agama Islam (PAI)', PJOK: 'PJOK (Pendidikan Jasmani)', IPAS: 'IPAS (IPA & IPS)', Umum: 'Umum / lintas mapel' };
 // Grup mapel untuk satu fase; "Umum" (semua jenjang) = gabungan semua tanpa dobel.

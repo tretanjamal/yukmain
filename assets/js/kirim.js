@@ -268,7 +268,7 @@ $('formKarya').addEventListener('submit', async e => {
   const btn = $('btnKirimKarya'); btn.disabled = true; btn.textContent = modeKarya === 'html' ? 'Mengunggah file…' : 'Mengirim…';
   const p = PROFIL;
   const game = {
-    judul: $('kJudul').value.trim(), kategori: $('kKategori').value, fase: $('kFase').value, mapel: mapel, topik: $('kTopik').value.trim(),
+    judul: $('kJudul').value.trim(), kategori: $('kKategori').value, fase: $('kFase').value.replace(/^SMK:/, ''), mapel: mapel, topik: $('kTopik').value.trim(),
     url: modeKarya === 'link' ? url : '', berkasHtml: modeKarya === 'html' ? htmlTeks : '', thumbnail: thumb, video: $('kVideo').value.trim(),
     tujuan: $('kTujuan').value.trim(), deskripsi: $('kDeskripsi').value.trim(), website: $('kWeb').value,
     creator: p.nama, sekolah: p.sekolah, kontak: p.wa || '', provinsi: p.provinsi, kabkota: p.kabkota, jenjang: p.jenjang, statusSekolah: p.statusSekolah
@@ -288,7 +288,10 @@ $('btnLagi').addEventListener('click', () => keLangkah('karya'));
 
 /* ---------- mulai ---------- */
 async function mulai() {
-  $('kFase').innerHTML = FASE.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.k) + ')' : ''}</option>`).join('');
+  // SMA/MA dan SMK dipisah karena mapelnya berbeda; fase yang disimpan tetap sama (Fase E/F).
+  const opsiFase = FASE.map(f => ({ k: f.k, j: f.k === 'Fase E' ? 'SMA / MA Kelas 10' : f.k === 'Fase F' ? 'SMA / MA Kelas 11–12' : f.j, f: f.k }));
+  opsiFase.splice(opsiFase.findIndex(f => f.k === 'Umum'), 0, { k: 'SMK:Fase E', j: 'SMK Kelas 10', f: 'Fase E' }, { k: 'SMK:Fase F', j: 'SMK Kelas 11–12', f: 'Fase F' });
+  $('kFase').innerHTML = opsiFase.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.f) + ')' : ''}</option>`).join('');
   isiMapel();
   aturModeKarya('link'); aturModeSampul('url');
   const cache = baca(KUNCI.games, null);
