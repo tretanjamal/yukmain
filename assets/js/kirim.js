@@ -59,7 +59,11 @@ const profilLengkap = p => !!(p && p.nama && p.sekolah && p.provinsi && p.kabkot
 
 /* ---------- langkah ---------- */
 const LANGKAH = { masuk: 'langkahMasuk', profil: 'langkahProfil', karya: 'langkahKarya', selesai: 'langkahSelesai' };
+// Login Google aktif → masuk & data diri diurus di laman Akun (akun/?lanjut=kirim), lalu kembali ke sini untuk isi karya.
+const KE_AKUN = '../akun/?lanjut=kirim';
 function keLangkah(l) {
+  if (loginAktif() && l === 'masuk') { location.replace(KE_AKUN); return; }
+  if (loginAktif() && l === 'profil') { location.href = KE_AKUN + '&ubah=profil'; return; }
   $('kirimMemuat').hidden = true;
   Object.keys(LANGKAH).forEach(k => { $(LANGKAH[k]).hidden = k !== l; });
   const urut = ['masuk', 'profil', 'karya'], i = urut.indexOf(l === 'selesai' ? 'karya' : l);
