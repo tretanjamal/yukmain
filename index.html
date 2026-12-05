@@ -58,12 +58,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=33">
+  <link rel="stylesheet" href="assets/css/style.css?v=34">
 
-  <script src="assets/js/config.js?v=33" defer></script>
-  <script src="assets/js/inti.js?v=33" defer></script>
-  <script src="assets/js/app.js?v=33" defer></script>
-  <script src="assets/js/fitur.js?v=33" defer></script>
+  <script src="assets/js/config.js?v=34" defer></script>
+  <script src="assets/js/inti.js?v=34" defer></script>
+  <script src="assets/js/app.js?v=34" defer></script>
+  <script src="assets/js/fitur.js?v=34" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -189,7 +189,7 @@
         <div class="seg" id="wadahKategori" role="group" aria-label="Kategori"></div>
         <div class="toolbar-kanan">
           <label class="cari-mini"><span data-ic="search"></span><span class="sr-only">Cari game</span><input type="search" id="kotakCariMini" placeholder="Cari game…" autocomplete="off" enterkeyhint="search"></label>
-          <button class="tool-btn" id="btnBukaFilter" data-act="filter" aria-label="Filter jenjang dan mata pelajaran"><span data-ic="filter"></span><span class="txt-desk">Filter</span><span class="badge-n" id="badgeTotalFilter" hidden>0</span></button>
+          <button class="tool-btn" id="btnBukaFilter" data-act="filter" aria-label="Filter fase dan mata pelajaran"><span data-ic="filter"></span><span class="txt-desk">Filter</span><span class="badge-n" id="badgeTotalFilter" hidden>0</span></button>
           <button class="tool-btn" id="btnFavorit" data-act="toggle-fav" aria-pressed="false" aria-label="Tampilkan favorit saja"><span data-ic="heart"></span><span class="txt-desk">Favorit</span></button>
           <button class="tool-btn" data-act="acak" title="Pilihkan game secara acak" aria-label="Pilih game acak"><span data-ic="shuffle"></span><span class="txt-desk">Acak</span></button>
           <select class="select" id="pilihSort" aria-label="Urutkan">
@@ -306,7 +306,7 @@
         </div>
         <div class="faq-list">
           <details><summary>Apakah Yuk Main gratis?</summary><p>Ya, gratis untuk guru, murid, dan orang tua. Tidak perlu mendaftar atau login: pilih game, lalu tekan <b>Mainkan</b>.</p></details>
-          <details><summary>Game untuk jenjang dan fase apa saja?</summary><p>Mulai PAUD sampai SMA. Pakai tombol fase di bagian atas (PAUD, SD 1–2, SD 3–4, SD 5–6, SMP, SMA) atau tombol <b>Filter</b> untuk memilih fase dan mata pelajaran.</p></details>
+          <details><summary>Game untuk jenjang dan fase apa saja?</summary><p>Mulai PAUD sampai SMA. Pakai tombol fase di bagian atas — Fase Fondasi (PAUD/TK), Fase A–C (SD/MI), Fase D (SMP/MTs), Fase E–F (SMA/SMK/MA) — atau tombol <b>Filter</b> untuk memilih fase dan mata pelajaran.</p></details>
           <details><summary>Bisakah dipakai di papan interaktif atau proyektor?</summary><p>Bisa. Aktifkan <b>Mode Kelas</b> (ikon monitor di atas) agar tampilan lebih besar, lalu gunakan <button type="button" class="teks-link" data-act="alat">Alat Kelas</button>: undian nama, bagi kelompok, timer, dadu, dan papan skor.</p></details>
           <details><summary>Bagaimana cara membagikan game ke murid?</summary><p>Buka detail game, lalu pilih <b>QR Kode</b>, <b>WhatsApp</b>, atau <b>Salin link</b>. Untuk beberapa game sekaligus, tandai ❤️ lalu buat <button type="button" class="teks-link" data-act="paket-buat">Paket Kelas</button>: satu link atau QR berisi game pilihan Anda.</p></details>
           <details><summary>Saya guru pembuat media. Bisakah karya saya tampil di sini?</summary><p>Bisa. Tekan <button type="button" class="teks-link" data-act="ajukan">Ajukan Karya</button>, lalu isi judul, link, dan fase. Setelah ditinjau admin, karya tampil di bagian Karya Kontributor lengkap dengan nama Anda.</p></details>
@@ -448,7 +448,7 @@
       <div class="handle"></div>
       <div class="modal-head"><h3 id="filterJudul">Filter koleksi</h3><button class="icon-btn" data-tutup aria-label="Tutup"><span data-ic="x"></span></button></div>
       <div class="modal-body">
-        <div class="filter-grup"><h4>Jenjang / fase</h4><div class="chip-row" id="wadahFase"></div><p class="catatan">Game berlabel “Semua jenjang” selalu ikut ditampilkan.</p></div>
+        <div class="filter-grup"><h4>Fase</h4><div class="chip-row" id="wadahFase"></div><p class="catatan">Game berlabel “Semua jenjang” selalu ikut ditampilkan.</p></div>
         <div class="filter-grup"><h4>Mata pelajaran</h4><div class="chip-row" id="wadahMapel"></div></div>
       </div>
       <div class="modal-kaki">

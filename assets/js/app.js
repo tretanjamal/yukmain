@@ -204,14 +204,16 @@ function renderFilters() {
   const faseList = FASE.filter(f => f.k !== 'Umum');
   $('wadahJenjang').innerHTML = `<button class="jenjang" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">🌈 Semua</button>` +
     faseList.map(f => `<button class="jenjang" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.k)} · ${esc(f.j)}"><span class="jenjang-ikon">${f.i}</span> <span class="jenjang-teks">${esc(f.k)}</span></button>`).join('');
-  $('wadahFase').innerHTML = `<button class="chip" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">Semua</button>` +
-    faseList.map(f => `<button class="chip" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}">${f.i} ${esc(f.k)}</button>`).join('');
+  const nFase = k => GAMES.filter(g => lolos(g, 'fase') && (k === 'Semua' || g.fase === k || g.fase === 'Umum')).length;
+  $('wadahFase').innerHTML = `<button class="chip" data-act="fase" data-v="Semua" aria-pressed="${S.fase === 'Semua'}">Semua <small>${nFase('Semua')}</small></button>` +
+    faseList.map(f => `<button class="chip" data-act="fase" data-v="${esc(f.k)}" aria-pressed="${S.fase === f.k}" title="${esc(f.j)}">${f.i} ${esc(f.k)} <small>${nFase(f.k)}</small></button>`).join('');
 
   const hitung = {};
-  terlihat().forEach(g => { hitung[g.mapel] = (hitung[g.mapel] || 0) + 1; });
+  GAMES.forEach(g => { if (lolos(g, 'mapel')) hitung[g.mapel] = (hitung[g.mapel] || 0) + 1; });
+  if (S.mapel !== 'Semua' && !hitung[S.mapel]) hitung[S.mapel] = 0;
   const mapel = Object.keys(hitung).sort((a, b) => ((a === 'Umum') - (b === 'Umum')) || (hitung[b] - hitung[a]) || a.localeCompare(b, 'id'));
   $('wadahMapel').innerHTML = `<button class="chip" data-act="mapel" data-v="Semua" aria-pressed="${S.mapel === 'Semua'}">Semua</button>` +
-    mapel.map(m => `<button class="chip" data-act="mapel" data-v="${esc(m)}" aria-pressed="${S.mapel === m}">${esc(m)} <small>${hitung[m]}</small></button>`).join('');
+    mapel.map(m => `<button class="chip" data-act="mapel" data-v="${esc(m)}" aria-pressed="${S.mapel === m}">${esc(LABEL_MAPEL[m] || m)} <small>${hitung[m]}</small></button>`).join('');
   updateIndikatorFilter();
 }
 function updateIndikatorFilter() {
@@ -221,7 +223,7 @@ function updateIndikatorFilter() {
   if (S.q) pill.push(['q', '🔍 “' + S.q + '”']);
   if (S.kategori !== 'Semua') pill.push(['kategori', katInfo(S.kategori).i + ' ' + S.kategori]);
   if (S.fase !== 'Semua') pill.push(['fase', faseInfo(S.fase).i + ' ' + labelFase(faseInfo(S.fase))]);
-  if (S.mapel !== 'Semua') pill.push(['mapel', '📘 ' + S.mapel]);
+  if (S.mapel !== 'Semua') pill.push(['mapel', '📘 ' + (LABEL_MAPEL[S.mapel] || S.mapel)]);
   if (S.fav) pill.push(['fav', '❤️ Favorit saja']);
   if (S.paket) pill.unshift(['paket', '📦 ' + (S.paket.judul || 'Paket Kelas')]);
   $('filterAktif').innerHTML = pill.length ? pill.map(p => `<span class="tag-x">${esc(p[1])}<button class="icon-btn kecil" data-act="hapus-filter" data-v="${p[0]}" aria-label="Hapus filter ${esc(p[1])}">${ic('x')}</button></span>`).join('') +
