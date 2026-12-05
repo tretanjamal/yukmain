@@ -281,10 +281,47 @@ $('formKarya').addEventListener('submit', async e => {
     karya: [{ judul: game.judul, status: 'menunggu', waktu: Date.now() }].concat(AKUN.karya || []) }));
   PROFIL.terkunci = !!AKUN || PROFIL.terkunci;
   $('teksSelesai').textContent = '"' + game.judul + '" sudah kami terima. Admin akan meninjaunya lalu mengabari ' + (AKUN ? 'lewat email ' + AKUN.email : 'lewat kontak Anda') + '.';
+  clearTimeout(tDraf); hapusDraf();
   $('formKarya').reset(); isiMapel(); sampulData = ''; htmlTeks = ''; $('infoHtml').hidden = true; aturModeSampul('url'); aturModeKarya('link');
   keLangkah('selesai');
 });
 $('btnLagi').addEventListener('click', () => keLangkah('karya'));
+
+/* ---------- draf otomatis: isian form karya disimpan di perangkat ini, dipulihkan bila halaman tertutup ---------- */
+const KUNCI_DRAF = 'yukmain_draf_karya';
+const ISIAN_DRAF = ['kJudul', 'kKategori', 'kFase', 'kMapel', 'kMapelLain', 'kTopik', 'kUrl', 'kThumb', 'kVideo', 'kTujuan', 'kDeskripsi'];
+const ISIAN_TEKS_DRAF = ['kJudul', 'kTopik', 'kUrl', 'kThumb', 'kVideo', 'kTujuan', 'kDeskripsi'];
+let tDraf = 0;
+function hapusDraf() { try { localStorage.removeItem(KUNCI_DRAF); } catch (e) {} const b = $('infoDraf'); if (b) b.remove(); }
+function simpanDraf() {
+  const v = {}; ISIAN_DRAF.forEach(id => { v[id] = $(id).value; });
+  if (!ISIAN_TEKS_DRAF.some(id => String(v[id] || '').trim())) { try { localStorage.removeItem(KUNCI_DRAF); } catch (e) {} return; }
+  simpan(KUNCI_DRAF, { waktu: Date.now(), v: v, modeKarya: modeKarya, modeSampul: modeSampul });
+}
+function pulihkanDraf() {
+  const d = baca(KUNCI_DRAF, null);
+  if (!d || !d.v || Date.now() - (d.waktu || 0) > 30 * 864e5) return;
+  ['kJudul', 'kKategori', 'kFase', 'kTopik', 'kUrl', 'kThumb', 'kVideo', 'kTujuan', 'kDeskripsi'].forEach(id => { if (typeof d.v[id] === 'string') $(id).value = d.v[id]; });
+  if (!$('kFase').value) $('kFase').selectedIndex = 0;
+  isiMapel();
+  if (d.v.kMapel && [...$('kMapel').options].some(o => o.value === d.v.kMapel)) $('kMapel').value = d.v.kMapel;
+  $('kMapelLain').value = d.v.kMapelLain || '';
+  $('kMapel').dispatchEvent(new Event('change'));
+  const fileHilang = d.modeKarya === 'html' || d.modeSampul === 'file';
+  if (d.modeKarya === 'html') aturModeKarya('html');
+  if (d.modeSampul === 'file') aturModeSampul('file');
+  const b = document.createElement('p');
+  b.className = 'info-box info-draf'; b.id = 'infoDraf';
+  b.innerHTML = '📝 Isian yang belum terkirim (' + esc(new Date(d.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ') sudah dipulihkan.' +
+    (fileHilang ? ' File yang tadi dipilih perlu dipilih ulang.' : '') + ' <button type="button" class="link-btn" id="btnHapusDraf">Mulai dari kosong</button>';
+  $('formKarya').parentNode.insertBefore(b, $('formKarya'));
+  $('btnHapusDraf').addEventListener('click', () => {
+    $('formKarya').reset(); isiMapel(); sampulData = ''; htmlTeks = ''; $('infoHtml').hidden = true; aturModeSampul('url'); aturModeKarya('link');
+    hapusDraf(); toast('Form dikosongkan.');
+  });
+}
+['input', 'change'].forEach(t => $('formKarya').addEventListener(t, () => { clearTimeout(tDraf); tDraf = setTimeout(simpanDraf, 500); }));
+document.querySelectorAll('[data-mode-karya],[data-mode-sampul]').forEach(b => b.addEventListener('click', () => { clearTimeout(tDraf); tDraf = setTimeout(simpanDraf, 500); }));
 
 /* ---------- mulai ---------- */
 async function mulai() {
@@ -294,6 +331,7 @@ async function mulai() {
   $('kFase').innerHTML = opsiFase.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.f) + ')' : ''}</option>`).join('');
   isiMapel();
   aturModeKarya('link'); aturModeSampul('url');
+  pulihkanDraf();
   const cache = baca(KUNCI.games, null);
   if (Array.isArray(cache)) GAMES = cache;
   const [dataPublik, wilayah] = await Promise.all([

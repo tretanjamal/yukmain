@@ -15,11 +15,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=34">
-  <link rel="stylesheet" href="../assets/css/kirim.css?v=34">
-  <script src="../assets/js/config.js?v=34" defer></script>
-  <script src="../assets/js/inti.js?v=34" defer></script>
-  <script src="../assets/js/akun.js?v=34" defer></script>
+  <link rel="stylesheet" href="../assets/css/style.css?v=35">
+  <link rel="stylesheet" href="../assets/css/kirim.css?v=35">
+  <script src="../assets/js/config.js?v=35" defer></script>
+  <script src="../assets/js/inti.js?v=35" defer></script>
+  <script src="../assets/js/akun.js?v=35" defer></script>
 </head>
 <body class="laman-kirim">
   <header class="kirim-atas">
@@ -74,6 +74,47 @@
         <div class="kirim-tombol" style="justify-content:flex-start">
           <button type="submit" class="btn btn-primary btn-lg" id="btnSimpanProfil">Simpan data diri</button>
           <button type="button" class="btn btn-ghost btn-lg" id="btnBatalProfil" hidden>Batal</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- AJUKAN PERUBAHAN KARYA (ditinjau admin dulu) -->
+    <section class="kirim-kartu" id="akunUbah" hidden>
+      <h2>✏️ Ajukan perubahan karya</h2>
+      <p class="kirim-sub" id="ubahSub"></p>
+      <p class="info-box info-primer">Perubahan <b>tidak langsung tampil</b>. Admin meninjau dulu, lalu mengabari Anda lewat email.</p>
+      <form id="formUbah" class="form" novalidate>
+        <div class="grid-2">
+          <div class="field"><label for="uJudul">Judul karya *</label><input type="text" id="uJudul" required maxlength="80"></div>
+          <div class="field"><label for="uTopik">Topik / materi</label><input type="text" id="uTopik" maxlength="80"></div>
+        </div>
+        <div class="field">
+          <span class="label">Link / file karya</span>
+          <div class="pilih-sumber" role="group" aria-label="Bentuk karya">
+            <button type="button" data-ubah-karya="link" aria-pressed="true">🔗 Link game</button>
+            <button type="button" data-ubah-karya="html" aria-pressed="false">📄 Ganti file HTML</button>
+          </div>
+          <div id="uKaryaLink" class="field"><input type="url" id="uUrl" aria-label="Link game" placeholder="https://…"></div>
+          <div id="uKaryaHtml" class="field" hidden>
+            <input type="file" id="uHtml" accept=".html,.htm,text/html" aria-label="Unggah file HTML baru">
+            <small>Satu file <b>.html</b>, maksimal 3 MB. Kosongkan bila filenya tidak diganti.</small>
+            <div class="kirim-berkas" id="uInfoHtml" hidden></div>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Gambar sampul</span>
+          <div class="pilih-sumber" role="group" aria-label="Sumber gambar sampul"><button type="button" data-ubah-sampul="url" aria-pressed="true">🔗 Pakai link</button><button type="button" data-ubah-sampul="file" aria-pressed="false">📁 Unggah file baru</button></div>
+          <input type="url" id="uThumb" aria-label="Link gambar sampul" placeholder="https://… (link gambar)">
+          <input type="file" id="uThumbFile" accept="image/*" aria-label="Unggah gambar sampul baru" hidden>
+          <img id="uThumbPreview" class="pratinjau" alt="Pratinjau sampul" referrerpolicy="no-referrer" hidden>
+        </div>
+        <div class="field"><label for="uVideo">Link video tutorial YouTube</label><input type="url" id="uVideo" placeholder="https://youtube.com/watch?v=…"></div>
+        <div class="field"><label for="uTujuan">Tujuan pembelajaran *</label><textarea id="uTujuan" required rows="2" maxlength="600"></textarea></div>
+        <div class="field"><label for="uDeskripsi">Deskripsi / cara bermain</label><textarea id="uDeskripsi" rows="3" maxlength="600"></textarea></div>
+        <div class="field"><label for="uCatatan">Catatan untuk admin (opsional)</label><textarea id="uCatatan" rows="2" maxlength="300" placeholder="Contoh: link lama sudah tidak aktif, saya pindahkan ke akun baru."></textarea></div>
+        <div class="kirim-tombol" style="justify-content:flex-start">
+          <button type="submit" class="btn btn-primary btn-lg" id="btnKirimUbah">Kirim ajuan perubahan</button>
+          <button type="button" class="btn btn-ghost btn-lg" id="btnBatalUbah">Batal</button>
         </div>
       </form>
     </section>

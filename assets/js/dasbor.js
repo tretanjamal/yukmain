@@ -10,7 +10,8 @@
 let GAMES = [], KOMENTAR = [], GALERI = [], FOTO_TUNGGU = [], SETTINGS = {}, ONLINE = 0, DIMUAT = 0;
 let LAPORAN = [], HARIAN = [], CEKLINK = [], VERSI = 0;           // dari Code.gs versi 2 (tahap 2)
 let GOOGLE_AKTIF = false, KUOTA_EMAIL = -1;                          // dari Code.gs versi 3
-let KONTRIBUTOR = [], TESTIMONI = [], LOKASI = [];                                // dari Code.gs versi 4 (profil kontributor & testimoni)
+let KONTRIBUTOR = [], TESTIMONI = [], LOKASI = [];
+let PERUBAHAN = [], CADANGAN = null;                                   // dari Code.gs versi 6 (ajuan perubahan kreator & cadangan otomatis)                                // dari Code.gs versi 4 (profil kontributor & testimoni)
 const PILIH = new Set();                                             // game yang dicentang untuk aksi massal
 const cariGame = id => GAMES.find(x => x.id === id);              // dipakai sampulCadangan() di inti.js
 const PORTAL = new URL('../', location.href).href;                  // alamat portal (satu tingkat di atas admin/)
@@ -21,7 +22,7 @@ const BAGIAN = {
 };
 const KUNCI_SETELAN = ['pengumuman', 'nama_pengembang', 'foto_pengembang', 'bio_pengembang', 'link_saweria', 'sosmed_instagram', 'sosmed_youtube', 'sosmed_portofolio',
   'wa_admin', 'qris_gambar', 'unggulan_label', 'unggulan_judul', 'unggulan_deskripsi', 'unggulan_link', 'unggulan_tombol',
-  'peran_pengembang', 'hakcipta_gambar', 'hakcipta_sejak', 'hakcipta_teks', 'hakcipta_daftar'];
+  'peran_pengembang', 'hakcipta_gambar', 'hakcipta_sejak', 'hakcipta_teks', 'hakcipta_daftar', 'notif_admin'];
 const G = { q: '', kat: '', fase: '', status: '', urut: 'baru', tampil: 40 };   // filter tabel game
 const HARI = 864e5;
 
@@ -125,6 +126,7 @@ async function muatSemua(diam) {
   VERSI = Number(adm.versi) || 0;
   LAPORAN = adm.laporan || []; HARIAN = adm.harian || []; CEKLINK = adm.ceklink || [];
   KONTRIBUTOR = adm.kontributor || []; TESTIMONI = adm.testimoni || []; LOKASI = adm.lokasi || [];
+  PERUBAHAN = adm.perubahan || []; CADANGAN = adm.cadangan || null;
   if (bagianAktif() === 'aktivitas') muatAktivitas(true).then(() => { if (bagianAktif() === 'aktivitas') renderAktivitas(); });
   GOOGLE_AKTIF = !!adm.googleAktif; KUOTA_EMAIL = typeof adm.kuotaEmail === 'number' ? adm.kuotaEmail : -1;
   PILIH.forEach(id => { if (!cariGame(id)) PILIH.delete(id); });
@@ -214,7 +216,7 @@ function renderBagian(b) {
 }
 function renderSemua() {
   MASALAH = hitungMasalah();
-  const nA = GAMES.filter(isAjuan).length;
+  const nA = GAMES.filter(isAjuan).length + PERUBAHAN.filter(x => x.status === 'menunggu').length;
   $('nGame').textContent = GAMES.length || '';
   $('nAjuan').textContent = nA || '';
   $('nFoto').textContent = FOTO_TUNGGU.length || '';
@@ -593,11 +595,64 @@ function renderAjuan() {
         </div>
       </div></article>`;
   };
+  const PU = PERUBAHAN.filter(x => x.status === 'menunggu').sort((a, b) => a.waktu - b.waktu), riwayatPU = PERUBAHAN.filter(x => x.status !== 'menunggu').sort((a, b) => b.waktu - a.waktu);
   $('ajuanIsi').innerHTML = `
+    ${PU.length ? `<h2 class="d-subjudul">✏️ Ajuan perubahan dari kreator <span>${PU.length}</span></h2>${PU.map(kartuPerubahan).join('')}` : ''}
     <h2 class="d-subjudul">⏳ Menunggu persetujuan <span>${A.length}</span></h2>
     ${A.length ? A.map(kartu).join('') : '<div class="d-kosong">🎉 Tidak ada karya yang menunggu. Kiriman baru dari tombol "Ajukan Karya" di portal akan muncul di sini.</div>'}
     <h2 class="d-subjudul">🙈 Disembunyikan / draft <span>${D.length}</span></h2>
-    ${D.length ? D.map(kartu).join('') : '<div class="d-kosong">Tidak ada game yang disembunyikan.</div>'}`;
+    ${D.length ? D.map(kartu).join('') : '<div class="d-kosong">Tidak ada game yang disembunyikan.</div>'}
+    ${riwayatPU.length ? `<details class="d-kartu d-riwayat-ubah"><summary>🕘 Riwayat ajuan perubahan (60 hari) · ${riwayatPU.length}</summary><ul>${riwayatPU.map(x =>
+      `<li><b>${esc(x.judul)}</b> · ${esc(x.creator)} · ${Object.keys(x.ubah).map(k => esc(LABEL_UBAH[k] || k)).join(', ')} · <span class="${x.status === 'disetujui' ? 'hijau' : 'merah'}">${x.status === 'disetujui' ? '✅ diterapkan' : '✖ ditolak'}</span> · ${esc(relatif(x.waktu))}${x.alasan ? ' · “' + esc(x.alasan) + '”' : ''}</li>`).join('')}</ul></details>` : ''}`;
+}
+// Ajuan perubahan karya (Code.gs v6): bandingkan isi sekarang dengan yang diajukan kreator.
+const LABEL_UBAH = { judul: 'Judul', url: 'Link / file karya', thumbnail: 'Gambar sampul', deskripsi: 'Deskripsi', video: 'Video tutorial', tujuan: 'Tujuan pembelajaran', topik: 'Topik' };
+function kartuPerubahan(x) {
+  const g = cariGame(x.gameId), id = esc(x.id);
+  const nilai = (k, v) => {
+    v = String(v || '');
+    if (!v) return '<i class="d-redup">(kosong)</i>';
+    if (k === 'thumbnail') return amanUrl(v) ? `<img class="d-ubah-gambar" src="${esc(v)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : esc(v);
+    if (k === 'url' || k === 'video') { const u = amanUrl(v); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${/\/main\/\?f=/.test(u) ? '📄 File HTML — buka' : esc(u.length > 60 ? u.slice(0, 60) + '…' : u)}</a>` : esc(v); }
+    return esc(v);
+  };
+  const baris = Object.keys(x.ubah).map(k => `<tr><th>${esc(LABEL_UBAH[k] || k)}</th><td>${nilai(k, g ? g[k] : '')}</td><td>${nilai(k, x.ubah[k])}</td></tr>`).join('');
+  return `<article class="d-kartu d-ubah">
+    <div class="d-ubah-kepala">${g ? thumbHTML(g, 'd-thumb kecil') : ''}<div><h3>${esc(x.judul)}</h3><p class="d-ajuan-meta">oleh ${esc(x.creator)} · ${esc(x.email)} · diajukan ${esc(relatif(x.waktu))}${g ? '' : ' · <span class="merah">karya sudah dihapus</span>'}</p></div></div>
+    ${x.catatan ? `<p class="d-ubah-catatan">💬 ${esc(x.catatan)}</p>` : ''}
+    <div class="d-tabel-wadah"><table class="d-tabel d-tabel-ubah"><thead><tr><th>Bagian</th><th>Sekarang</th><th>Diajukan</th></tr></thead><tbody>${baris}</tbody></table></div>
+    <div class="d-tombol-baris">
+      <button class="btn btn-sm btn-success" data-act="ubah-setujui" data-id="${id}"${g ? '' : ' disabled'}>✅ Terapkan perubahan</button>
+      <button class="btn btn-sm btn-danger" data-act="ubah-tolak" data-id="${id}">✖ Tolak</button>
+      ${g ? `<button class="btn btn-sm btn-ghost" data-act="edit" data-id="${esc(g.id)}">✏️ Buka karyanya</button>` : ''}
+    </div></article>`;
+}
+async function aturPerubahan(id, setujui) {
+  const x = PERUBAHAN.find(p => p.id === id); if (!x || perluVersi(6)) return;
+  let alasan = '';
+  if (setujui) { if (!confirm(`Terapkan perubahan untuk "${x.judul}"?\nKreator akan dikabari lewat email.`)) return; }
+  else { alasan = prompt(`Tolak perubahan untuk "${x.judul}"?\nTulis alasan singkat untuk kreator (boleh kosong):`, ''); if (alasan === null) return; }
+  const j = await kirim({ action: 'atur_perubahan', perubahanId: id, setujui: !!setujui, alasan: alasan });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal terhubung ke server. Coba lagi.'); return; }
+  toast((setujui ? '✅ Perubahan diterapkan.' : 'Ajuan perubahan ditolak.') + (j.emailTerkirim ? ' Kreator sudah dikabari lewat email.' : ''));
+  await muatSemua(true);
+}
+// Cadangan otomatis ke Google Drive (Code.gs v6) di bagian Pengaturan.
+function renderCadangan() {
+  const el = $('infoCadangan'); if (!el) return;
+  if (VERSI < 6) { el.innerHTML = '<p class="catatan">🔧 Cadangan otomatis ke Google Drive aktif setelah Code.gs versi 6 dipasang.</p>'; return; }
+  const c = CADANGAN;
+  el.innerHTML = `<p class="catatan">☁️ Setiap <b>Minggu dini hari</b>, seluruh spreadsheet otomatis disalin sebagai file Excel ke folder Google Drive <b>Cadangan Data Yuk Main</b>. Disimpan 8 salinan terakhir.</p>
+    <p class="d-cadangan-status">${c && c.waktu ? `✅ Terakhir: <b>${esc(new Date(c.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</b> · ${esc(c.nama || '')}` : '⏳ Belum ada cadangan otomatis.'}</p>
+    <div class="d-tombol-baris"><button class="btn btn-soft btn-sm" data-act="cadangkan">☁️ Cadangkan sekarang</button>${c && c.folder ? `<a class="btn btn-ghost btn-sm" href="${esc(c.folder)}" target="_blank" rel="noopener">📁 Buka folder Drive</a>` : ''}</div>`;
+}
+async function cadangkanSekarang(btn) {
+  if (perluVersi(6)) return;
+  btn.disabled = true; btn.textContent = '⏳ Menyalin…';
+  const j = await kirim({ action: 'cadangkan' });
+  btn.disabled = false; btn.textContent = '☁️ Cadangkan sekarang';
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal membuat cadangan. Coba lagi.'); return; }
+  CADANGAN = j; renderCadangan(); toast('✅ Cadangan tersimpan di Google Drive.');
 }
 
 /* ================= KREATOR (mode: kreator / sekolah saja) ================= */
@@ -1574,7 +1629,11 @@ async function hapusPesan(id) {
 }
 
 /* ================= PENGATURAN ================= */
-function isiFormSetelan() { KUNCI_SETELAN.forEach(k => { const el = $('set_' + k); if (el && document.activeElement !== el) el.value = SETTINGS[k] || ''; }); }
+function isiFormSetelan() {
+  KUNCI_SETELAN.forEach(k => { const el = $('set_' + k); if (el && document.activeElement !== el) el.value = SETTINGS[k] || ''; });
+  if ($('set_notif_admin') && !$('set_notif_admin').value) $('set_notif_admin').value = 'ya';
+  renderCadangan();
+}
 document.querySelectorAll('.form-setelan').forEach(f => f.addEventListener('submit', async e => {
   e.preventDefault();
   const data = {}; KUNCI_SETELAN.forEach(k => { const el = $('set_' + k); data[k] = el ? el.value.trim() : String(SETTINGS[k] || ''); });
@@ -1745,6 +1804,9 @@ document.addEventListener('click', e => {
     case 'edit': bukaLaci(id); break;
     case 'tutup-laci': tutupLaci(); break;
     case 'setujui': setujuiGame(id); break;
+    case 'ubah-setujui': aturPerubahan(id, true); break;
+    case 'ubah-tolak': aturPerubahan(id, false); break;
+    case 'cadangkan': cadangkanSekarang(el); break;
     case 'tayangkan': ubahCepat(id, { sembunyi: false }, 'Game ditayangkan.'); break;
     case 'hapus': hapusGame(id); break;
     case 'reset-klik': resetKlik(id); break;

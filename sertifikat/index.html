@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sertifikat Kontributor — Yuk Main</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4F46E5">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--ungu:#4F46E5;--ungu-2:#7C3AED;--emas:#F59E0B;--tinta:#1E1B3A;--tinta-2:#55527A;--latar:#EEEDFB}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--latar);color:var(--tinta);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+    .alat{max-width:1123px;margin:0 auto;padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+    .alat a,.alat button{font:inherit;font-weight:700;font-size:.92rem;border-radius:999px;padding:10px 18px;border:0;cursor:pointer;text-decoration:none}
+    .tombol-utama{background:var(--ungu);color:#fff}
+    .tombol-ghost{background:#fff;color:var(--ungu);border:1px solid #D9D6F5!important}
+    .alat p{margin:0;flex-basis:100%;font-size:.84rem;color:var(--tinta-2)}
+    .wadah{max-width:1123px;margin:0 auto 40px;padding:0 16px}
+    .pesan{background:#fff;border-radius:18px;padding:32px 22px;text-align:center;color:var(--tinta-2)}
+    /* Lembar A4 lanskap; ukuran huruf mengikuti lebar lembar (cqw) agar sama di layar & saat dicetak */
+    .lembar{container-type:inline-size;width:100%;aspect-ratio:297/210;background:#fff;position:relative;overflow:hidden;box-shadow:0 10px 40px rgba(30,27,58,.15);border-radius:6px}
+    .bingkai{position:absolute;inset:2.4cqw;border:.5cqw solid var(--ungu);border-radius:1.2cqw;outline:.15cqw solid var(--emas);outline-offset:-1.1cqw}
+    .hias{position:absolute;border-radius:50%;opacity:.12}
+    .hias.a{width:36cqw;height:36cqw;background:var(--ungu-2);top:-16cqw;right:-12cqw}
+    .hias.b{width:28cqw;height:28cqw;background:var(--emas);bottom:-14cqw;left:-10cqw}
+    .isi{position:absolute;inset:5cqw 7cqw 4.4cqw;display:flex;flex-direction:column;align-items:center;text-align:center}
+    .merek{display:flex;align-items:center;gap:1cqw;font-family:Fredoka,sans-serif;font-weight:700;font-size:2.1cqw;color:var(--ungu)}
+    .merek img{width:3.6cqw;height:3.6cqw;border-radius:.8cqw}
+    .judul{font-family:Fredoka,sans-serif;font-weight:700;letter-spacing:.5cqw;font-size:4.6cqw;margin:1.6cqw 0 0;color:var(--tinta)}
+    .sub{font-weight:700;letter-spacing:.25cqw;text-transform:uppercase;font-size:1.25cqw;color:var(--emas);margin:.3cqw 0 0}
+    .kepada{font-size:1.35cqw;color:var(--tinta-2);margin:2.2cqw 0 0}
+    .nama{font-family:Fredoka,sans-serif;font-weight:700;font-size:4cqw;line-height:1.15;margin:.5cqw 0 0;color:var(--ungu);border-bottom:.15cqw solid #D9D6F5;padding:0 3cqw .6cqw}
+    .sekolah{font-size:1.5cqw;font-weight:700;margin:.8cqw 0 0}
+    .atas{font-size:1.35cqw;color:var(--tinta-2);margin:1.8cqw 0 0;max-width:72cqw;line-height:1.55}
+    .karya{font-family:Fredoka,sans-serif;font-weight:700;font-size:2.4cqw;margin:.5cqw 0 0;color:var(--tinta);max-width:76cqw;line-height:1.2}
+    .meta{font-size:1.2cqw;color:var(--tinta-2);margin:.6cqw 0 0;font-weight:600}
+    .kaki{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:3cqw;text-align:left}
+    .nomor{font-size:1cqw;color:var(--tinta-2);line-height:1.6;max-width:44cqw}
+    .nomor b{color:var(--tinta)}
+    .ttd{text-align:center;min-width:24cqw}
+    .ttd .tgl{font-size:1.1cqw;color:var(--tinta-2);margin:0}
+    .ttd .garis{height:5cqw;border-bottom:.12cqw solid var(--tinta);margin:0 1cqw .5cqw;display:flex;align-items:flex-end;justify-content:center;font-family:Fredoka,sans-serif;font-size:1.6cqw;color:var(--ungu)}
+    .ttd b{font-size:1.3cqw;display:block}
+    .ttd small{font-size:1cqw;color:var(--tinta-2)}
+    .lencana{position:absolute;right:8.5cqw;top:6cqw;width:9cqw;height:9cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FDE68A,var(--emas));display:flex;align-items:center;justify-content:center;font-size:4.2cqw;box-shadow:0 .4cqw 1.2cqw rgba(245,158,11,.4)}
+    @page{size:A4 landscape;margin:0}
+    @media print{
+      body{background:#fff}
+      .alat{display:none}
+      .wadah{max-width:none;margin:0;padding:0}
+      .lembar{width:297mm;height:210mm;aspect-ratio:auto;box-shadow:none;border-radius:0}
+      *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    }
+  </style>
+  <script src="../assets/js/config.js?v=35" defer></script>
+  <script src="../assets/js/inti.js?v=35" defer></script>
+  <script src="../assets/js/sertifikat.js?v=35" defer></script>
+</head>
+<body>
+  <div class="alat">
+    <a class="tombol-ghost" href="../akun/">← Akun saya</a>
+    <button type="button" class="tombol-utama" id="btnCetak" hidden>🖨️ Cetak / Simpan PDF</button>
+    <p id="petunjuk" hidden>Di jendela cetak, pilih <b>Simpan sebagai PDF</b> (atau printer Anda), tata letak <b>Lanskap</b>, dan aktifkan <b>Grafik latar belakang</b>.</p>
+  </div>
+  <main class="wadah" id="wadah"><div class="pesan">⏳ Menyiapkan sertifikat…</div></main>
+</body>
+</html>

@@ -32,7 +32,7 @@ function toast(p) {
 function simpanAkun(a) { AKUN = a; if (a) simpan(KUNCI_AKUN, a); else { try { localStorage.removeItem(KUNCI_AKUN); } catch (e) {} } }
 function tampil(id) {
   $('akunMemuat').hidden = true;
-  ['akunMasuk', 'akunMati', 'akunProfil', 'akunIsi'].forEach(x => { $(x).hidden = x !== id; });
+  ['akunMasuk', 'akunMati', 'akunProfil', 'akunIsi', 'akunUbah'].forEach(x => { $(x).hidden = x !== id; });
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -82,7 +82,8 @@ function render(j) {
         <h3>${esc(k.judul)}</h3>
         <p class="akun-karya-meta">${katInfo(k.kategori).i} ${esc(k.kategori)} · ${esc(f ? f.j : k.fase)} · ${esc(k.mapel || '-')}${k.topik ? ' · 🏷️ ' + esc(k.topik) : ''}</p>
         <p class="akun-karya-meta">${k.status === 'tayang' ? `▶️ <b>${fmt(k.clicks)}</b> kali dimainkan · ` : ''}${k.status === 'menunggu' ? 'dikirim' : 'sejak'} ${esc(new Date(k.waktu || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}</p>
-        ${k.status === 'tayang' ? `<div class="akun-karya-aksi"><a class="btn btn-sm btn-soft" href="${esc(linkKarya(k))}">Buka di portal</a><button type="button" class="btn btn-sm btn-ghost" data-salin="${esc(k.id)}">🔗 Salin link</button></div>` : ''}
+        ${infoPerubahan(k)}
+        ${k.status !== 'disembunyikan' ? `<div class="akun-karya-aksi">${k.status === 'tayang' ? `<a class="btn btn-sm btn-soft" href="${esc(linkKarya(k))}">Buka di portal</a><button type="button" class="btn btn-sm btn-ghost" data-salin="${esc(k.id)}">🔗 Salin link</button><a class="btn btn-sm btn-ghost" href="../sertifikat/?id=${encodeURIComponent(k.id)}" target="_blank" rel="noopener">🏅 Sertifikat</a>` : ''}<button type="button" class="btn btn-sm btn-ghost" data-ubah="${esc(k.id)}">✏️ Ajukan perubahan</button></div>` : ''}
       </div></article>`;
   };
   $('akunIsi').innerHTML = `
@@ -109,12 +110,118 @@ function render(j) {
       <h2>📚 Karya saya</h2>
       ${KARYA.length ? `<div class="akun-karya-daftar">${KARYA.map(kartuKarya).join('')}</div>`
         : `<div class="kosong"><div class="em">🌱</div><p>Belum ada karya yang tercatat dengan email ini.</p><p class="catatan">Dulu mengirim karya lewat WhatsApp? Minta admin memasang email <b>${esc(j.email || '')}</b> ke karya lama Anda, lalu muat ulang laman ini.</p><a class="btn btn-primary btn-sm" href="../kirim/">Ajukan karya pertama</a></div>`}
-      <p class="catatan">Ingin mengubah judul, link, atau sampul karya yang sudah tayang? Hubungi admin Yuk Main.</p>
+      <p class="catatan">Perlu mengganti judul, link, sampul, atau keterangan? Tekan <b>✏️ Ajukan perubahan</b> pada karyanya. Karya yang tayang juga punya <b>🏅 Sertifikat</b> yang bisa dicetak atau disimpan sebagai PDF.</p>
     </section>`;
   tampil('akunIsi');
   $('btnKeluar').addEventListener('click', keluar);
   $('btnUbahProfil').addEventListener('click', () => tampilProfil());
 }
+
+/* ---------- ajukan perubahan karya (Code.gs v6) ---------- */
+let UBAH = null, ubahKarya = 'link', ubahSampul = 'url', ubahSampulData = '', ubahHtml = '';
+const RE_HTML_PORTAL = /\/main\/\?f=/;
+function infoPerubahan(k) {
+  const p = k.perubahan; if (!p) return '';
+  if (p.status === 'menunggu') return '<p class="akun-ubah-info">✏️ Perubahan sedang ditinjau admin.</p>';
+  if (Date.now() - (p.waktu || 0) > 30 * 864e5) return '';
+  return p.status === 'disetujui' ? '<p class="akun-ubah-info ok">✅ Perubahan terakhir sudah diterapkan.</p>'
+    : `<p class="akun-ubah-info tolak">✖ Perubahan terakhir belum bisa diterapkan${p.alasan ? ': ' + esc(p.alasan) : '.'}</p>`;
+}
+function kompresFoto(file, maxDim, q) {
+  return new Promise((ok, gagal) => {
+    const rd = new FileReader();
+    rd.onerror = () => gagal(new Error('baca'));
+    rd.onload = ev => {
+      const img = new Image();
+      img.onerror = () => gagal(new Error('gambar'));
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+        ok(c.toDataURL('image/jpeg', q));
+      };
+      img.src = ev.target.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+function aturUbahKarya(m) {
+  ubahKarya = m;
+  document.querySelectorAll('[data-ubah-karya]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ubahKarya === m));
+  $('uKaryaLink').hidden = m !== 'link'; $('uKaryaHtml').hidden = m !== 'html';
+}
+function aturUbahSampul(m) {
+  ubahSampul = m;
+  document.querySelectorAll('[data-ubah-sampul]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ubahSampul === m));
+  $('uThumb').hidden = m !== 'url'; $('uThumbFile').hidden = m !== 'file';
+  const src = m === 'file' ? ubahSampulData : amanUrl($('uThumb').value);
+  $('uThumbPreview').hidden = !src; if (src) $('uThumbPreview').src = src;
+}
+function bukaUbah(id) {
+  const k = KARYA.find(x => x.id === id); if (!k) return;
+  UBAH = k; ubahSampulData = ''; ubahHtml = '';
+  const html = RE_HTML_PORTAL.test(k.url || '');
+  $('ubahSub').textContent = '“' + k.judul + '” · ubah bagian yang perlu saja.';
+  $('uJudul').value = k.judul || ''; $('uTopik').value = k.topik || '';
+  $('uUrl').value = html ? '' : (k.url || ''); $('uUrl').placeholder = html ? 'Karya ini berupa file HTML. Isi link hanya bila ingin menggantinya dengan link.' : 'https://…';
+  $('uHtml').value = ''; $('uInfoHtml').hidden = true;
+  $('uThumb').value = k.thumbnail || ''; $('uThumbFile').value = '';
+  $('uVideo').value = k.video || ''; $('uTujuan').value = k.tujuan || ''; $('uDeskripsi').value = k.deskripsi || ''; $('uCatatan').value = '';
+  aturUbahKarya(html ? 'html' : 'link'); aturUbahSampul('url');
+  tampil('akunUbah');
+}
+document.querySelectorAll('[data-ubah-karya]').forEach(b => b.addEventListener('click', () => aturUbahKarya(b.dataset.ubahKarya)));
+document.querySelectorAll('[data-ubah-sampul]').forEach(b => b.addEventListener('click', () => aturUbahSampul(b.dataset.ubahSampul)));
+$('uThumb').addEventListener('change', () => aturUbahSampul('url'));
+$('uThumbFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { ubahSampulData = await kompresFoto(f, 960, 0.78); aturUbahSampul('file'); }
+  catch (err) { ubahSampulData = ''; toast('Gambar tidak bisa dibaca.'); }
+});
+$('uHtml').addEventListener('change', async e => {
+  const f = e.target.files[0], info = $('uInfoHtml');
+  ubahHtml = ''; info.hidden = true;
+  if (!f) return;
+  if (!/\.html?$/i.test(f.name)) { toast('Pilih file berakhiran .html'); e.target.value = ''; return; }
+  if (f.size > 3000000) { toast('File terlalu besar (maks. 3 MB).'); e.target.value = ''; return; }
+  const t = await f.text();
+  if (!/<(html|body|script|canvas|div|svg)\b/i.test(t)) { toast('Isi file tidak tampak seperti halaman HTML.'); e.target.value = ''; return; }
+  ubahHtml = t; info.hidden = false; info.innerHTML = `📄 <b>${esc(f.name)}</b> · ${(f.size / 1024).toFixed(0)} KB · ✅ siap diunggah`;
+});
+$('btnBatalUbah').addEventListener('click', () => { UBAH = null; render(DATA); });
+$('formUbah').addEventListener('submit', async e => {
+  e.preventDefault();
+  const k = UBAH; if (!k) return;
+  const v = id => $(id).value.trim(), ubah = {};
+  if (!v('uJudul')) { toast('Judul tidak boleh kosong.'); $('uJudul').focus(); return; }
+  if (!v('uTujuan')) { toast('Tujuan pembelajaran tidak boleh kosong.'); $('uTujuan').focus(); return; }
+  [['judul', 'uJudul'], ['topik', 'uTopik'], ['tujuan', 'uTujuan'], ['deskripsi', 'uDeskripsi'], ['video', 'uVideo']].forEach(([n, id]) => { if (v(id) !== String(k[n] || '').trim()) ubah[n] = v(id); });
+  if (ubah.video && !/^https?:\/\//i.test(ubah.video)) { toast('Link video harus diawali https://'); $('uVideo').focus(); return; }
+  if (ubahKarya === 'link' && v('uUrl') && v('uUrl') !== String(k.url || '').trim()) {
+    if (!/^https?:\/\/\S{3,}$/i.test(v('uUrl'))) { toast('Link karya harus diawali https://'); $('uUrl').focus(); return; }
+    ubah.url = v('uUrl');
+  }
+  if (ubahKarya === 'html' && ubahHtml) ubah.berkasHtml = ubahHtml;
+  if (ubahSampul === 'file' && ubahSampulData) ubah.thumbnail = ubahSampulData;
+  else if (ubahSampul === 'url' && v('uThumb') && v('uThumb') !== String(k.thumbnail || '').trim()) {
+    if (!/^https?:\/\//i.test(v('uThumb'))) { toast('Link gambar sampul harus diawali https://'); $('uThumb').focus(); return; }
+    ubah.thumbnail = v('uThumb');
+  }
+  if (!Object.keys(ubah).length) { toast('Belum ada yang diubah.'); return; }
+  const btn = $('btnKirimUbah'); btn.disabled = true; btn.textContent = ubah.berkasHtml ? 'Mengunggah file…' : 'Mengirim…';
+  const j = await kirimApi({ action: 'ajukan_ubah', sesi: AKUN && AKUN.sesi, gameId: k.id, ubah: ubah, catatan: v('uCatatan') });
+  btn.disabled = false; btn.textContent = 'Kirim ajuan perubahan';
+  if (j && j.perluLogin) { simpanAkun(null); toast('Sesi login berakhir. Silakan masuk lagi.'); tampilMasuk(); return; }
+  if (j && j.error === 'unauthorized') { toast('Fitur ini belum aktif. Hubungi admin Yuk Main.'); return; }
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal mengirim. Periksa internet lalu coba lagi.'); return; }
+  k.perubahan = { status: 'menunggu', waktu: Date.now() };
+  DATA.karya = KARYA;
+  UBAH = null;
+  toast('✅ Ajuan perubahan terkirim. Admin akan meninjaunya.');
+  render(DATA);
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-ubah]'); if (b) bukaUbah(b.dataset.ubah); });
 
 /* ---------- data diri ---------- */
 // Setelah masuk: data diri belum lengkap → form data diri dulu; lengkap → lanjut ke form karya (bila datang dari "Ajukan Karya") atau ringkasan akun.

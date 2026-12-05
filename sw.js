@@ -5,17 +5,17 @@
    Setiap kali mengubah CSS/JS: naikkan angka ?v= di index.html DAN
    VERSI di bawah, agar pengunjung langsung mendapat versi baru.
    ===================================================================== */
-const VERSI = 'portal-v34';
+const VERSI = 'portal-v35';
 const INTI = [
   './',
   './index.html',
   './404.html',
   './manifest.webmanifest',
-  './assets/css/style.css?v=34',
-  './assets/js/config.js?v=34',
-  './assets/js/inti.js?v=34',
-  './assets/js/app.js?v=34',
-  './assets/js/fitur.js?v=34',
+  './assets/css/style.css?v=35',
+  './assets/js/config.js?v=35',
+  './assets/js/inti.js?v=35',
+  './assets/js/app.js?v=35',
+  './assets/js/fitur.js?v=35',
   './assets/img/logo.webp',
   './assets/img/logo-tulisan.webp',
   './assets/img/icon-192.png'

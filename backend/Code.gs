@@ -62,13 +62,20 @@ const HEADER_AKTIVITAS = ['waktu', 'pelaku', 'aksi', 'detail'];
 // Lokasi pengunjung (perkiraan dari alamat IP, dicari di browser pengunjung). Hanya jumlah per bulan per kota — IP tidak disimpan.
 const SHEET_LOKASI = 'Lokasi';
 const HEADER_LOKASI = ['bulan', 'negara', 'kode', 'wilayah', 'kota', 'kunjungan', 'unik'];
+// v6: ajuan perubahan karya dari kreator (disetujui admin) + cadangan otomatis + notifikasi admin.
+const SHEET_PERUBAHAN = 'Perubahan';
+const HEADER_PERUBAHAN = ['id', 'gameId', 'judul', 'email', 'creator', 'ubah', 'catatan', 'waktu', 'status', 'alasan'];
+const KOLOM_UBAH = { judul: 2, url: 8, thumbnail: 9, deskripsi: 10, video: 11, tujuan: 12, topik: 21 };
+const LABEL_UBAH = { judul: 'Judul', url: 'Link / file karya', thumbnail: 'Gambar sampul', deskripsi: 'Deskripsi', video: 'Video tutorial', tujuan: 'Tujuan pembelajaran', topik: 'Topik' };
+const NAMA_FOLDER_CADANGAN = 'Cadangan Data Yuk Main';
+const MAKS_CADANGAN = 8;              // file cadangan tertua dibuang ke Sampah (bisa dipulihkan 30 hari)
 const JENJANG_SEKOLAH = ['PAUD/TK', 'SD', 'MI', 'SMP', 'MTs', 'SMA', 'SMK', 'MA', 'SLB', 'Perguruan Tinggi', 'Lainnya'];
 const STATUS_SEKOLAH = ['Negeri', 'Swasta'];
 const PERAN_TESTIMONI = ['Guru', 'Siswa', 'Orang tua', 'Kepala sekolah', 'Lainnya'];
 const MAKS_TESTIMONI_MENUNGGU = 60;
 const MAKS_BARIS_AKTIVITAS = 4000;   // lebih dari ini → catatan tertua dibuang
 const ZONA_WAKTU = 'Asia/Jakarta';
-const VERSI_BACKEND = 5;           // dasbor memakai angka ini untuk tahu fitur mana yang sudah aktif
+const VERSI_BACKEND = 6;           // dasbor memakai angka ini untuk tahu fitur mana yang sudah aktif
 const NAMA_FOLDER_DRIVE = 'Galeri Portal Yuk Main';
 
 const HEADER_GAME = ['id', 'judul', 'kategori', 'fase', 'mapel', 'creator', 'sekolah', 'url', 'thumbnail', 'deskripsi', 'video', 'tujuan', 'clicks', 'sorot', 'sembunyi', 'waktu', 'kontak', 'status', 'sumber', 'email', 'topik'];
@@ -82,12 +89,12 @@ const PENGATURAN_AWAL = {
   adsense_code: '', pengumuman: '', wa_admin: '', qris_gambar: '',
   unggulan_label: '', unggulan_judul: '', unggulan_deskripsi: '', unggulan_link: '', unggulan_tombol: '',
   peran_pengembang: 'Guru · Kreator Game Edukasi', hakcipta_gambar: '', hakcipta_sejak: '', hakcipta_teks: '', hakcipta_daftar: '',
-  total_pengunjung: 0, pengunjung_unik: 0, urutan_sorot: '', banner: ''
+  total_pengunjung: 0, pengunjung_unik: 0, urutan_sorot: '', banner: '', notif_admin: 'ya'
 };
 // Kunci yang boleh diubah dari panel admin (adsense_code & penghitung pengunjung sengaja tidak).
 const PENGATURAN_BOLEH_UBAH = ['nama_pengembang', 'bio_pengembang', 'foto_pengembang', 'link_saweria', 'sosmed_instagram', 'sosmed_youtube', 'sosmed_portofolio',
   'pengumuman', 'wa_admin', 'qris_gambar', 'unggulan_label', 'unggulan_judul', 'unggulan_deskripsi', 'unggulan_link', 'unggulan_tombol',
-  'peran_pengembang', 'hakcipta_gambar', 'hakcipta_sejak', 'hakcipta_teks', 'hakcipta_daftar', 'urutan_sorot', 'banner'];
+  'peran_pengembang', 'hakcipta_gambar', 'hakcipta_sejak', 'hakcipta_teks', 'hakcipta_daftar', 'urutan_sorot', 'banner', 'notif_admin'];
 
 const CACHE_KEY = 'data_publik_v2';
 const CACHE_DETIK = 45;               // data publik di-cache agar cepat saat satu kelas membuka bersamaan
@@ -95,11 +102,11 @@ const MAKS_AJUAN_MENUNGGU = 80;
 const MAKS_FOTO_MENUNGGU = 40;
 
 // Aksi yang boleh tanpa sandi admin
-const AKSI_PUBLIK = ['visit', 'click', 'kirim_komentar', 'ajukan', 'kirim_galeri', 'lapor', 'masuk', 'masuk_google', 'profil_saya', 'simpan_profil', 'kirim_testimoni'];
+const AKSI_PUBLIK = ['visit', 'click', 'kirim_komentar', 'ajukan', 'kirim_galeri', 'lapor', 'masuk', 'masuk_google', 'profil_saya', 'simpan_profil', 'kirim_testimoni', 'ajukan_ubah'];
 // Aksi yang tidak perlu kunci spreadsheet (lama / hanya membaca / mengirim email)
-const AKSI_TANPA_KUNCI = ['cek_link', 'masuk', 'masuk_google', 'profil_saya', 'kabari_email', 'email_massal', 'aktivitas'];
+const AKSI_TANPA_KUNCI = ['cek_link', 'cadangkan', 'masuk', 'masuk_google', 'profil_saya', 'kabari_email', 'email_massal', 'aktivitas'];
 // Aksi yang mengubah data publik → cache dibersihkan
-const AKSI_UBAH_DATA = ['add', 'update', 'delete', 'setujui', 'kirim_komentar', 'delete_komentar', 'add_galeri', 'setujui_galeri', 'delete_galeri', 'simpan_pengaturan', 'resetCounter', 'ubah_massal', 'hapus_massal', 'rapikan_data', 'atur_testimoni', 'hapus_testimoni'];
+const AKSI_UBAH_DATA = ['add', 'update', 'delete', 'setujui', 'kirim_komentar', 'delete_komentar', 'add_galeri', 'setujui_galeri', 'delete_galeri', 'simpan_pengaturan', 'resetCounter', 'ubah_massal', 'hapus_massal', 'rapikan_data', 'atur_testimoni', 'hapus_testimoni', 'atur_perubahan'];
 // Catatan Aktivitas: aksi yang dicatat → label yang tampil di dasbor (kunjungan & klik tidak dicatat agar tidak banjir)
 const LABEL_AKTIVITAS = {
   ajukan: 'Ajukan karya', masuk_google: 'Login kontributor', masuk: 'Login admin', kirim_testimoni: 'Kirim testimoni', kirim_komentar: 'Kirim pesan',
@@ -108,7 +115,8 @@ const LABEL_AKTIVITAS = {
   ubah_massal: 'Ubah banyak karya', hapus_massal: 'Hapus banyak karya', rapikan_data: 'Rapikan nama & sekolah', sinkron_email: 'Lengkapi email kreator',
   atur_email_kreator: 'Atur email kreator', kabari_email: 'Kirim email ke pengaju', email_massal: 'Kirim email massal', laporan_selesai: 'Tandai laporan selesai',
   add_galeri: 'Tambah foto galeri', setujui_galeri: 'Setujui foto galeri', delete_galeri: 'Hapus foto galeri', delete_komentar: 'Hapus pesan',
-  simpan_pengaturan: 'Simpan pengaturan', atur_testimoni: 'Atur testimoni', hapus_testimoni: 'Hapus testimoni', impor_harian: 'Impor riwayat kunjungan', cek_link: 'Cek link manual'
+  simpan_pengaturan: 'Simpan pengaturan', atur_testimoni: 'Atur testimoni', hapus_testimoni: 'Hapus testimoni', impor_harian: 'Impor riwayat kunjungan', cek_link: 'Cek link manual',
+  ajukan_ubah: 'Ajukan perubahan karya', atur_perubahan: 'Tinjau perubahan karya', cadangkan: 'Cadangkan data'
 };
 
 const RE_TAUTAN = /(https?:\/\/|www\.|\b[\w-]+\.(com|id|net|org|co|xyz|me|io|info|biz|site|online|link|ly)\b)/i;
@@ -284,6 +292,9 @@ const HANDLER = {
     sh.appendRow([id, judul, kategoriAman_(g.kategori), bersih_(g.fase, 20) || 'Umum', bersih_(g.mapel, 40) || 'Umum', creator, sekolah,
       url, thumb, bersih_(g.deskripsi, 600), urlAman_(g.video), bersih_(g.tujuan, 600), 0, false, true, Date.now(), kontakSimpan, 'menunggu', 'kontributor', email, bersih_(g.topik, 80)].map(amanSel_));
     simpanProfil_(ss, email || kontakSimpan, { nama: creator, sekolah: sekolah, provinsi: g.provinsi, kabkota: g.kabkota, jenjang: g.jenjang, status: g.statusSekolah });
+    kabariAdmin_(ss, 'Karya baru menunggu ditinjau: ' + judul,
+      'Ada karya baru yang menunggu peninjauan.\n\nJudul: ' + judul + '\nPembuat: ' + creator + (sekolah ? ' (' + sekolah + ')' : '') +
+      '\nJenis: ' + kategoriAman_(g.kategori) + ' · ' + (bersih_(g.fase, 20) || 'Umum') + ' · ' + (bersih_(g.mapel, 40) || 'Umum') + '\nLink: ' + url);
     return { ok: true, id: id, creator: creator, sekolah: sekolah, judul: judul };
   },
 
@@ -319,6 +330,9 @@ const HANDLER = {
     const s = bacaSesi_(p.sesi);
     if (!s || !s.email) return { ok: false, error: 'Sesi berakhir. Silakan masuk lagi.', perluLogin: true };
     const prof = profilDariBaris_(ambilBaris_(sheetGame_(ss)), s.email), w = bacaProfil_(ss, s.email);
+    const ubah = {};
+    ambilBaris_(ss.getSheetByName(SHEET_PERUBAHAN)).forEach(r => { if (String(r[3]).toLowerCase() === s.email && r[0]) ubah[String(r[1])] = { status: String(r[8]), waktu: Number(r[7]) || 0, alasan: String(r[9] || '') }; });
+    prof.karya.forEach(k => { if (ubah[k.id]) k.perubahan = ubah[k.id]; });
     return Object.assign({ ok: true, email: s.email, nama: prof.creator || w.nama, terkunci: !!prof.creator, sekolah: prof.sekolah || w.sekolah, karya: prof.karya }, wilayahProfil_(w));
   },
 
@@ -335,6 +349,64 @@ const HANDLER = {
     simpanProfil_(ss, s.email, { nama: nama, sekolah: cocokkanSekolah_(ambilBaris_(sheetGame_(ss)), sekolah), provinsi: d.provinsi, kabkota: d.kabkota, jenjang: d.jenjang, status: d.statusSekolah, wa: d.wa });
     const w = bacaProfil_(ss, s.email);
     return Object.assign({ ok: true, nama: w.nama, sekolah: w.sekolah, terkunci: !!prof.creator }, wilayahProfil_(w));
+  },
+
+  // Kreator mengajukan perubahan karyanya sendiri. Tidak langsung diterapkan: admin meninjau di dasbor (Ajuan).
+  ajukan_ubah: function (p, ss) {
+    const s = bacaSesi_(p.sesi);
+    if (!s || !s.email) return { ok: false, error: 'Sesi berakhir. Silakan masuk lagi.', perluLogin: true };
+    if (!batasLaju_('ubah', 30, 3600)) return { ok: false, error: 'Terlalu banyak ajuan perubahan. Coba lagi nanti.' };
+    const sh = sheetGame_(ss), r = barisId_(sh, p.gameId);
+    if (!r) return { ok: false, error: 'Karya tidak ditemukan.' };
+    const b = sh.getRange(r, 1, 1, Math.max(21, sh.getLastColumn())).getValues()[0];
+    if (emailBaris_(b) !== s.email) return { ok: false, error: 'Karya ini tidak terhubung dengan akun Anda. Hubungi admin.' };
+    const u = p.ubah || {}, ubah = {}, baru = {};
+    const teks = (k, maks, wajib, nama) => {
+      if (!(k in u)) return '';
+      const v = bersih_(u[k], maks);
+      if (wajib && !v) return nama + ' tidak boleh kosong.';
+      if (v !== String(b[KOLOM_UBAH[k] - 1] || '').trim()) ubah[k] = v;
+      return '';
+    };
+    const salah = teks('judul', 80, true, 'Judul') || teks('topik', 80, false) || teks('tujuan', 600, true, 'Tujuan pembelajaran') || teks('deskripsi', 600, false);
+    if (salah) return { ok: false, error: salah };
+    if ('video' in u) {
+      const v = String(u.video || '').trim() ? urlAman_(u.video) : '';
+      if (String(u.video || '').trim() && !v) return { ok: false, error: 'Link video harus diawali https://' };
+      if (v !== String(b[10] || '').trim()) ubah.video = v;
+    }
+    if (u.url && !u.berkasHtml) {
+      const v = urlAman_(u.url);
+      if (!v) return { ok: false, error: 'Link karya harus diawali https://' };
+      if (v !== String(b[7] || '').trim()) ubah.url = v;
+    }
+    if (u.thumbnail && String(u.thumbnail).indexOf('data:image') !== 0) {
+      const v = urlAman_(u.thumbnail);
+      if (!v) return { ok: false, error: 'Link gambar sampul harus diawali https://' };
+      if (v !== String(b[8] || '').trim()) ubah.thumbnail = v;
+    }
+    if (!Object.keys(ubah).length && !u.berkasHtml && String(u.thumbnail || '').indexOf('data:image') !== 0) return { ok: false, error: 'Belum ada yang diubah.' };
+    // File baru disimpan terakhir, setelah semua isian lolos (supaya tidak ada file yatim di Drive).
+    if (String(u.thumbnail || '').indexOf('data:image') === 0) {
+      const v = simpanFotoDrive_(u.thumbnail);
+      if (!v) return { ok: false, error: 'Gambar sampul tidak valid atau terlalu besar.' };
+      ubah.thumbnail = v; baru.thumbnail = true;
+    }
+    if (u.berkasHtml) {
+      const v = simpanHtmlDrive_(u.berkasHtml, ubah.judul || b[1]);
+      if (!v) { if (baru.thumbnail) hapusFileDrive_(ubah.thumbnail); return { ok: false, error: 'File HTML tidak valid atau lebih dari 3 MB.' }; }
+      ubah.url = v; baru.url = true;
+    }
+    const pr = sheetPerubahan_(ss), rows = ambilBaris_(pr);
+    for (let i = rows.length - 1; i >= 0; i--) {             // satu ajuan aktif per karya: yang lama diganti
+      if (String(rows[i][1]) === String(b[0]) && String(rows[i][8]) === 'menunggu') { buangBerkasUbah_(rows[i][5]); pr.deleteRow(i + 2); }
+    }
+    const id = 'ub-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    const bagian = Object.keys(ubah).map(k => LABEL_UBAH[k] || k);
+    pr.appendRow([id, String(b[0]), String(b[1]), s.email, String(b[5]), JSON.stringify(Object.assign({}, ubah, { _baru: baru })), bersih_(p.catatan, 300), Date.now(), 'menunggu', ''].map(amanSel_));
+    kabariAdmin_(ss, 'Ajuan perubahan karya: ' + b[1], String(b[5]) + ' mengajukan perubahan untuk karya "' + b[1] + '".\n\nYang diubah: ' + bagian.join(', ') +
+      (bersih_(p.catatan, 300) ? '\nCatatan: ' + bersih_(p.catatan, 300) : ''));
+    return { ok: true, id: id, judul: String(b[1]), bagian: bagian, email: s.email };
   },
 
   kirim_testimoni: function (p, ss) {
@@ -386,8 +458,15 @@ const HANDLER = {
       .map(r => ({ id: String(r[0]), nama: String(r[1]), peran: String(r[2]), asal: String(r[3]), pesan: String(r[4]), bintang: Number(r[5]) || 5, waktu: Number(r[6]) || 0, status: String(r[7] || 'menunggu') }));
     const lokasi = ambilBaris_(ss.getSheetByName(SHEET_LOKASI)).slice(-6000).filter(r => r[0])
       .map(r => ({ bulan: String(r[0]).slice(0, 7), negara: String(r[1]), kode: String(r[2]), wilayah: String(r[3]), kota: String(r[4]), n: Number(r[5]) || 0, unik: Number(r[6]) || 0 }));
+    const batasUbah = Date.now() - 60 * 864e5;
+    const perubahan = ambilBaris_(ss.getSheetByName(SHEET_PERUBAHAN)).filter(r => r[0] && (String(r[8]) === 'menunggu' || Number(r[7]) > batasUbah)).map(r => {
+      let u = {}; try { u = JSON.parse(String(r[5] || '{}')); } catch (e) {}
+      delete u._baru;
+      return { id: String(r[0]), gameId: String(r[1]), judul: String(r[2]), email: String(r[3]), creator: String(r[4]), ubah: u, catatan: String(r[6] || ''), waktu: Number(r[7]) || 0, status: String(r[8]), alasan: String(r[9] || '') };
+    });
+    let cadangan = null; try { cadangan = JSON.parse(PropertiesService.getScriptProperties().getProperty('CADANGAN_TERAKHIR') || 'null'); } catch (e) {}
     let kuota = -1; try { kuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
-    return { ok: true, versi: VERSI_BACKEND, lokasi: lokasi, data: ambilBaris_(sheetGame_(ss)).map(r => barisKeGame_(r, true)).filter(g => g.id), laporan: laporan, harian: harian, ceklink: ceklink,
+    return { ok: true, versi: VERSI_BACKEND, lokasi: lokasi, perubahan: perubahan, cadangan: cadangan, data: ambilBaris_(sheetGame_(ss)).map(r => barisKeGame_(r, true)).filter(g => g.id), laporan: laporan, harian: harian, ceklink: ceklink,
       kontributor: kontributor, testimoni: testimoni,
       googleAktif: !!PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID'), kuotaEmail: kuota };
   },
@@ -401,6 +480,49 @@ const HANDLER = {
       .map(r => ({ waktu: Number(r[0]) || 0, pelaku: String(r[1]), aksi: String(r[2]), detail: String(r[3]) }));
     return { ok: true, data: data };
   },
+
+  /* ---------- ADMIN: PERUBAHAN KARYA & CADANGAN ---------- */
+  atur_perubahan: function (p, ss) {
+    const pr = sheetPerubahan_(ss), r = barisId_(pr, p.perubahanId);
+    if (!r) return { ok: false, error: 'Ajuan perubahan tidak ditemukan.' };
+    const b = pr.getRange(r, 1, 1, HEADER_PERUBAHAN.length).getValues()[0];
+    if (String(b[8]) !== 'menunggu') return { ok: false, error: 'Ajuan ini sudah diproses.' };
+    let ubah = {}; try { ubah = JSON.parse(String(b[5] || '{}')); } catch (e) {}
+    delete ubah._baru;
+    const alasan = bersih_(p.alasan, 300);
+    let status = 'ditolak';
+    if (p.setujui) {
+      const sh = sheetGame_(ss), rg = barisId_(sh, b[1]);
+      if (!rg) return { ok: false, error: 'Karyanya sudah tidak ada.' };
+      pastikanKolomEmail_(sh);
+      Object.keys(ubah).forEach(k => {
+        const kol = KOLOM_UBAH[k]; if (!kol) return;
+        const lama = String(sh.getRange(rg, kol).getValue() || '');
+        if (lama === String(ubah[k])) return;
+        if (k === 'thumbnail') hapusFileDrive_(lama);           // sampul unggahan lama dibuang
+        if (k === 'url') hapusHtml_(lama);                      // file HTML lama dibuang
+        sh.getRange(rg, kol).setValue(amanSel_(String(ubah[k])));
+      });
+      status = 'disetujui';
+    } else buangBerkasUbah_(b[5]);
+    pr.getRange(r, 9, 1, 2).setValues([[status, amanSel_(alasan)]]);
+    let emailTerkirim = false;
+    const ke = String(b[3] || '');
+    if (RE_EMAIL.test(ke)) {
+      const portal = (PropertiesService.getScriptProperties().getProperty('PORTAL_URL') || 'https://yukmain.id/').replace(/\/?$/, '/');
+      try {
+        kirimEmail_(ke, (status === 'disetujui' ? 'Perubahan karya disetujui: ' : 'Perubahan karya belum bisa diterapkan: ') + b[2],
+          'Halo ' + b[4] + ',\n\n' + (status === 'disetujui'
+            ? 'Perubahan yang Anda ajukan untuk karya "' + b[2] + '" sudah kami terapkan.'
+            : 'Mohon maaf, perubahan yang Anda ajukan untuk karya "' + b[2] + '" belum bisa kami terapkan.' + (alasan ? '\n\nAlasan: ' + alasan : '')) +
+          '\n\nLihat karya Anda di: ' + portal + 'akun/\n\nSalam,\nTim Yuk Main');
+        emailTerkirim = true;
+      } catch (e) { console.error('email perubahan', e); }
+    }
+    return { ok: true, status: status, judul: String(b[2]), emailTerkirim: emailTerkirim };
+  },
+
+  cadangkan: function () { return cadangkanData_(); },
 
   /* ---------- ADMIN: TESTIMONI ---------- */
   atur_testimoni: function (p, ss) {
@@ -694,11 +816,12 @@ function setupAwal() {
   const set = sheetPengaturan_(ss);
   Object.keys(PENGATURAN_AWAL).forEach(k => barisKunci_(set, k, PENGATURAN_AWAL[k]));
   set.setFrozenRows(1);
-  [sheetLaporan_(ss), sheetHarian_(ss), sheetCekLink_(ss), sheetKontributor_(ss), sheetTestimoni_(ss), sheetAktivitas_(ss), sheetLokasi_(ss)].forEach(sh => sh.setFrozenRows(1));
+  [sheetLaporan_(ss), sheetHarian_(ss), sheetCekLink_(ss), sheetKontributor_(ss), sheetTestimoni_(ss), sheetAktivitas_(ss), sheetLokasi_(ss), sheetPerubahan_(ss)].forEach(sh => sh.setFrozenRows(1));
   const har = sheetHarian_(ss);
   if (String(har.getRange(1, 5).getValue()).trim() === '') har.getRange(1, 5).setValue('sumber');
   hapusCache_();
   pasangPemicuCekLink_();
+  pasangPemicuCadangan_();
 
   const props = PropertiesService.getScriptProperties();
   const games = ambilBaris_(g).filter(r => r[0]);
@@ -733,6 +856,26 @@ function sheetKontributor_(ss) { return siapkanSheet_(ss, SHEET_KONTRIBUTOR, HEA
 function sheetTestimoni_(ss) { return siapkanSheet_(ss, SHEET_TESTIMONI, HEADER_TESTIMONI); }
 function sheetAktivitas_(ss) { return siapkanSheet_(ss, SHEET_AKTIVITAS, HEADER_AKTIVITAS); }
 function sheetLokasi_(ss) { return siapkanSheet_(ss, SHEET_LOKASI, HEADER_LOKASI); }
+function sheetPerubahan_(ss) { return siapkanSheet_(ss, SHEET_PERUBAHAN, HEADER_PERUBAHAN); }
+/** File yang dibuat khusus untuk sebuah ajuan perubahan (sampul / HTML baru) dibuang bila ajuan ditolak atau diganti. */
+function buangBerkasUbah_(json) {
+  let u = {}; try { u = JSON.parse(String(json || '{}')); } catch (e) { return; }
+  const baru = u._baru || {};
+  if (baru.thumbnail) hapusFileDrive_(u.thumbnail);
+  if (baru.url) hapusHtml_(u.url);
+}
+/** Email ke admin (ADMIN_EMAILS pertama, atau pemilik skrip). Bisa dimatikan di dasbor: Pengaturan → notif_admin. */
+function kabariAdmin_(ss, subjek, isi) {
+  try {
+    if (String(ambilPengaturan_(ss).notif_admin || 'ya') === 'tidak') return;
+    const props = PropertiesService.getScriptProperties();
+    let ke = String(props.getProperty('ADMIN_EMAILS') || '').split(/[,;\s]+/).filter(x => RE_EMAIL.test(x))[0] || '';
+    if (!ke) ke = Session.getEffectiveUser().getEmail();
+    if (!ke) return;
+    const portal = (props.getProperty('PORTAL_URL') || 'https://yukmain.id/').replace(/\/?$/, '/');
+    kirimEmail_(ke, subjek, isi + '\n\nTinjau di dasbor: ' + portal + 'admin/#ajuan');
+  } catch (e) { console.error('kabariAdmin', e); }
+}
 /** Tambah 1 kunjungan pada baris (bulan ini, negara, wilayah, kota); baris baru bila belum ada. */
 function catatLokasi_(ss, l, unik) {
   const kode = String(l.kode || '').trim().toUpperCase(); if (!/^[A-Z]{2}$/.test(kode)) return;
@@ -918,7 +1061,8 @@ function profilDariBaris_(rows, email) {
     hitung(nama, r[5]); hitung(sekolah, r[6]);
     const st = benar_(r[14]) ? (String(r[17]) === 'menunggu' ? 'menunggu' : 'disembunyikan') : 'tayang';
     karya.push({ id: String(r[0]), judul: String(r[1]), status: st, waktu: Number(r[15]) || 0, kategori: String(r[2] || ''), fase: String(r[3] || ''), mapel: String(r[4] || ''),
-      topik: String(r[20] || ''), thumbnail: /^https?:\/\//i.test(String(r[8] || '')) ? String(r[8]).slice(0, 600) : '', clicks: st === 'tayang' ? Number(r[12]) || 0 : 0 });
+      topik: String(r[20] || ''), thumbnail: /^https?:\/\//i.test(String(r[8] || '')) ? String(r[8]).slice(0, 600) : '', clicks: st === 'tayang' ? Number(r[12]) || 0 : 0,
+      url: String(r[7] || '').slice(0, 1000), video: String(r[10] || '').slice(0, 1000), tujuan: String(r[11] || ''), deskripsi: String(r[9] || ''), creator: String(r[5] || ''), sekolah: String(r[6] || '') });
   });
   const teratas = o => Object.keys(o).sort((a, b) => o[b] - o[a])[0] || '';
   return { creator: teratas(nama), sekolah: teratas(sekolah), karya: karya.sort((a, b) => b.waktu - a.waktu).slice(0, 100) };
@@ -1000,6 +1144,9 @@ function catatAksi_(ss, aksi, p, hasil, judulLama) {
     case 'hapus_testimoni': detail = hasil.nama || ''; break;
     case 'impor_harian': detail = (hasil.jumlah || 0) + ' hari (sebelum ' + (hasil.sebelum || '') + ')'; break;
     case 'cek_link': detail = (hasil.jumlah || hasil.total || '') + ' link diperiksa'; break;
+    case 'ajukan_ubah': pelaku = hasil.email || 'kontributor'; detail = '"' + (hasil.judul || '') + '" · ' + (hasil.bagian || []).join(', '); break;
+    case 'atur_perubahan': detail = '"' + (hasil.judul || '') + '" → ' + (hasil.status || ''); break;
+    case 'cadangkan': detail = hasil.nama || ''; break;
   }
   catatAktivitas_(ss, pelaku, label, detail);
 }
@@ -1250,6 +1397,39 @@ function cekSemuaLink_() {
   return { ok: true, waktu: waktu, jumlah: hasil.length, rusak: hasil.filter(h => h[4] === 'rusak').length,
     ceklink: hasil.map(h => ({ gameId: h[0], judul: h[1], url: h[2], kode: h[3], hasil: h[4], keterangan: h[5], waktu: h[6] })) };
 }
+/* ===================== CADANGAN OTOMATIS ===================== */
+// Seluruh spreadsheet diekspor sebagai file Excel (.xlsx) ke folder Drive "Cadangan Data Yuk Main", tiap Minggu dini hari.
+function folderCadangan_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('CADANGAN_FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder(NAMA_FOLDER_CADANGAN);
+  props.setProperty('CADANGAN_FOLDER_ID', f.getId());
+  return f;
+}
+function cadangkanData_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const res = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx',
+    { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return { ok: false, error: 'Gagal mengekspor spreadsheet (kode ' + res.getResponseCode() + ').' };
+  const nama = 'Cadangan Yuk Main ' + Utilities.formatDate(new Date(), ZONA_WAKTU, 'yyyy-MM-dd HH.mm') + '.xlsx';
+  const folder = folderCadangan_();
+  folder.createFile(res.getBlob().setName(nama));
+  const files = [], it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf('Cadangan Yuk Main ') === 0) files.push(f); }
+  files.sort((a, b) => b.getDateCreated().getTime() - a.getDateCreated().getTime());
+  files.slice(MAKS_CADANGAN).forEach(f => { try { f.setTrashed(true); } catch (e) {} });
+  const info = { waktu: Date.now(), nama: nama, jumlah: Math.min(files.length, MAKS_CADANGAN), folder: folder.getUrl() };
+  PropertiesService.getScriptProperties().setProperty('CADANGAN_TERAKHIR', JSON.stringify(info));
+  return Object.assign({ ok: true }, info);
+}
+/** Dijalankan pemicu mingguan (dipasang oleh setupAwal). */
+function cadanganTerjadwal() { cadangkanData_(); }
+function pasangPemicuCadangan_() {
+  const ada = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'cadanganTerjadwal');
+  if (!ada) ScriptApp.newTrigger('cadanganTerjadwal').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(2).inTimezone(ZONA_WAKTU).create();
+  console.log('✅ Cadangan otomatis aktif setiap Minggu sekitar pukul 02.00 WIB (folder Drive "' + NAMA_FOLDER_CADANGAN + '").');
+}
+
 /** Dijalankan pemicu harian (dipasang oleh setupAwal). */
 function cekLinkTerjadwal() { cekSemuaLink_(); }
 function pasangPemicuCekLink_() {

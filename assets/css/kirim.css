@@ -73,3 +73,8 @@ body.laman-kirim{background:var(--bg);color:var(--ink);font-family:var(--font);m
   .akun-karya{grid-template-columns:1fr}
   .kirim-atas-kanan .btn{padding:0 10px}
 }
+.akun-ubah-info{margin:6px 0 0;font-size:.84rem;font-weight:600;color:var(--primary)}
+.akun-ubah-info.ok{color:var(--green,#16A34A)}
+.akun-ubah-info.tolak{color:var(--rose,#E11D48)}
+.info-draf{margin:0 0 14px;font-size:.9rem}
+.info-draf .link-btn{font-weight:700}
