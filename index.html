@@ -58,12 +58,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=25">
+  <link rel="stylesheet" href="assets/css/style.css?v=26">
 
-  <script src="assets/js/config.js?v=25" defer></script>
-  <script src="assets/js/inti.js?v=25" defer></script>
-  <script src="assets/js/app.js?v=25" defer></script>
-  <script src="assets/js/fitur.js?v=25" defer></script>
+  <script src="assets/js/config.js?v=26" defer></script>
+  <script src="assets/js/inti.js?v=26" defer></script>
+  <script src="assets/js/app.js?v=26" defer></script>
+  <script src="assets/js/fitur.js?v=26" defer></script>
 </head>
 <body>
   <!-- ================= LAYAR MEMUAT & SAMBUTAN ================= -->
@@ -358,6 +358,18 @@
           <div class="kotak" id="detailTujuanBox"><h4>🎯 Tujuan pembelajaran</h4><p id="detailTujuan"></p></div>
           <div class="detail-aksi" id="detailAksi"></div>
           <p class="detail-lapor"><button type="button" class="link-btn" id="detailLapor" data-act="lapor">⚠️ Game tidak bisa dibuka? Laporkan ke admin</button></p>
+          <div class="lapor-kotak" id="laporKotak" hidden>
+            <p class="lapor-judul">Apa masalahnya?</p>
+            <div class="chip-row" id="laporAlasan" role="group" aria-label="Jenis masalah">
+              <button type="button" class="chip" data-act="lapor-alasan" data-v="tidak-bisa-dibuka" aria-pressed="true">🚫 Tidak bisa dibuka</button>
+              <button type="button" class="chip" data-act="lapor-alasan" data-v="macet" aria-pressed="false">🐢 Macet / lambat</button>
+              <button type="button" class="chip" data-act="lapor-alasan" data-v="isi-salah" aria-pressed="false">❌ Isi / jawaban salah</button>
+              <button type="button" class="chip" data-act="lapor-alasan" data-v="lainnya" aria-pressed="false">💬 Lainnya</button>
+            </div>
+            <input type="text" class="input" id="laporKet" maxlength="300" placeholder="Keterangan singkat (boleh kosong), mis. HP Android, layar putih" aria-label="Keterangan laporan">
+            <div class="lapor-tombol"><button type="button" class="btn btn-primary btn-sm" data-act="lapor-kirim" id="laporKirim">Kirim laporan</button><button type="button" class="btn btn-ghost btn-sm" data-act="lapor-batal">Batal</button></div>
+            <p class="catatan">Laporan hanya dibaca admin, tidak tampil di papan masukan.</p>
+          </div>
         </div>
       </div>
       <div class="modal-kaki">

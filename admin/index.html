@@ -12,11 +12,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=25">
-  <link rel="stylesheet" href="../assets/css/dasbor.css?v=25">
-  <script src="../assets/js/config.js?v=25" defer></script>
-  <script src="../assets/js/inti.js?v=25" defer></script>
-  <script src="../assets/js/dasbor.js?v=25" defer></script>
+  <link rel="stylesheet" href="../assets/css/style.css?v=26">
+  <link rel="stylesheet" href="../assets/css/dasbor.css?v=26">
+  <script src="../assets/js/config.js?v=26" defer></script>
+  <script src="../assets/js/inti.js?v=26" defer></script>
+  <script src="../assets/js/dasbor.js?v=26" defer></script>
 </head>
 <body class="dasbor">
 
@@ -46,6 +46,7 @@
         <a href="#game" data-nav="game" title="Game"><span data-ic="grid"></span>Game<em class="d-jml" id="nGame"></em></a>
         <a href="#ajuan" data-nav="ajuan" title="Ajuan"><span data-ic="bell"></span>Ajuan<em class="d-jml merah" id="nAjuan"></em></a>
         <a href="#kreator" data-nav="kreator" title="Kreator & Sekolah"><span data-ic="users"></span>Kreator &amp; Sekolah</a>
+        <a href="#laporan" data-nav="laporan" title="Laporan & cek link"><span data-ic="help"></span>Laporan &amp; cek link<em class="d-jml merah" id="nLaporan"></em></a>
         <a href="#statistik" data-nav="statistik" title="Statistik"><span data-ic="trophy"></span>Statistik</a>
         <p class="d-nav-judul">Konten lain</p>
         <a href="#galeri" data-nav="galeri" title="Galeri"><span data-ic="camera"></span>Galeri<em class="d-jml merah" id="nFoto"></em></a>
@@ -99,6 +100,17 @@
             </select>
           </div>
           <p class="d-info-filter" id="gInfo"></p>
+          <div class="d-massal" id="gMassal" hidden>
+            <b id="gMassalN">0 dipilih</b>
+            <button class="btn btn-sm btn-success" data-act="massal" data-v="tayang">👁️ Tayangkan</button>
+            <button class="btn btn-sm btn-ghost" data-act="massal" data-v="sembunyi">🙈 Sembunyikan</button>
+            <button class="btn btn-sm btn-ghost" data-act="massal" data-v="sorot">⭐ Jadikan sorotan</button>
+            <button class="btn btn-sm btn-ghost" data-act="massal" data-v="lepas-sorot">Lepas sorotan</button>
+            <select class="input" id="massalFase" aria-label="Ubah fase yang dipilih"></select>
+            <select class="input" id="massalKat" aria-label="Ubah kategori yang dipilih"></select>
+            <button class="btn btn-sm btn-danger" data-act="massal" data-v="hapus">🗑️ Hapus</button>
+            <button class="btn btn-sm btn-ghost" data-act="massal-batal">Batal</button>
+          </div>
           <div class="d-tabel-wadah" id="gTabel"></div>
         </section>
 
@@ -107,6 +119,7 @@
           <div id="ajuanIsi"></div>
         </section>
 
+        <section class="d-bagian" id="b-laporan" hidden></section>
         <section class="d-bagian" id="b-kreator" hidden></section>
         <section class="d-bagian" id="b-statistik" hidden></section>
 
@@ -144,7 +157,7 @@
           <div class="d-dua">
             <div class="d-kartu">
               <h3>⭐ Sorotan di banner atas</h3>
-              <p class="catatan">Game bertanda sorotan tampil bergantian di banner atas portal (yang terbaru lebih dulu). Bila kosong, portal menampilkan 4 game terpopuler.</p>
+              <p class="catatan">Game bertanda sorotan tampil bergantian di banner atas portal sesuai urutan di bawah. Pakai tombol ↑ ↓ untuk mengatur. Bila kosong, portal menampilkan 4 game terpopuler.</p>
               <div id="daftarSorot"></div>
               <div class="field" style="margin-top:12px"><label for="cariSorot">Tambah sorotan</label><input type="search" id="cariSorot" placeholder="Ketik judul game…" autocomplete="off"></div>
               <div id="hasilCariSorot"></div>
@@ -220,7 +233,7 @@
       <a href="#beranda" data-nav="beranda" title="Beranda"><span data-ic="home"></span>Beranda</a>
       <a href="#game" data-nav="game" title="Game"><span data-ic="grid"></span>Game</a>
       <a href="#ajuan" data-nav="ajuan" title="Ajuan"><span data-ic="bell"></span>Ajuan<em class="d-titik" id="titikAjuan" hidden></em></a>
-      <a href="#statistik" data-nav="statistik" title="Statistik"><span data-ic="trophy"></span>Statistik</a>
+      <a href="#laporan" data-nav="laporan" title="Laporan & cek link"><span data-ic="help"></span>Laporan<em class="d-titik" id="titikLaporan" hidden></em></a>
       <button type="button" data-act="buka-menu"><span data-ic="menu"></span>Lainnya</button>
     </nav>
   </div>

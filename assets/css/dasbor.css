@@ -282,3 +282,52 @@ body.laci-buka{overflow:hidden}
   .d-laci-kaki .btn-primary{min-width:0}
   .d-batang-baris{grid-template-columns:minmax(76px,104px) 1fr auto}
 }
+
+/* ---------- Tahap 2: laporan, cek link, tren, aksi massal, urutan sorotan ---------- */
+.d-sapa-baris{display:flex;gap:8px;flex-wrap:wrap}
+.d-kolom-30{grid-template-columns:repeat(30,1fr);gap:3px;height:170px}
+.d-kolom-30 .d-kolom-batang{border-radius:4px 4px 2px 2px}
+.d-kolom-30 .d-kolom-n{font-size:.66rem}
+.d-kolom-30 .d-kolom-l{font-size:.62rem;min-height:1em}
+.d-lapor{border:1px solid var(--line);border-radius:var(--r-md);padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.d-lapor-kepala{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.d-lapor-kepala em{font-style:normal;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--rose-soft);color:var(--rose)}
+.d-lapor ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:.86rem}
+.d-lapor small,.d-riwayat small{color:var(--ink-3);font-weight:600}
+.d-mini-isi{display:flex;align-items:center;gap:10px;min-width:0}
+.d-mini-isi>span{display:flex;flex-direction:column;min-width:0}
+.d-mini-isi b{font-size:.9rem}
+.d-mini-isi small{font-size:.75rem;color:var(--ink-3);font-weight:600}
+.d-cek-ringkas{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.d-cek-ringkas .btn{margin-left:auto}
+.d-cek-daftar{list-style:none;display:flex;flex-direction:column;gap:8px}
+.d-cek-daftar li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+.d-cek-ket{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.d-cek-ket small{font-size:.76rem;color:var(--ink-2)}
+details.d-kartu summary{cursor:pointer}
+.d-riwayat{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.d-massal{position:-webkit-sticky;position:sticky;top:70px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;margin-bottom:10px;border-radius:14px;background:var(--primary-soft);border:1.5px solid var(--primary);box-shadow:var(--shadow-md)}
+.d-massal b{margin-right:6px;color:var(--primary)}
+.d-massal select.input{min-height:36px;width:auto;font-size:.82rem;padding:0 28px 0 10px;border-radius:99px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2385849A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:14px}
+.d-sel-pilih{width:34px}
+.d-sel-pilih label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.d-sel-pilih label span{display:none}
+.d-sel-pilih input{width:18px;height:18px;accent-color:var(--primary);cursor:pointer}
+.d-tabel tr.dipilih td{background:var(--primary-soft)}
+.d-urut li{gap:8px}
+.d-urut-no{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;background:var(--surface-3)}
+.d-urut .d-mini-isi{flex:1;padding:4px 0}
+.d-urut-tombol{display:flex;gap:4px;flex:none}
+.d-urut-tombol .btn{padding:0 10px}
+@media (max-width:720px){
+  .d-cek-daftar li{grid-template-columns:1fr}
+  .d-cek-ringkas .btn{margin-left:0;width:100%}
+  .d-massal{top:62px}
+  .d-tabel td.d-sel-pilih{display:block;width:auto;text-align:left;padding:0 0 6px}
+  .d-sel-pilih label span{display:inline;font-size:.78rem;font-weight:700;color:var(--ink-3)}
+  .d-tabel tr.dipilih{border-color:var(--primary);background:var(--primary-soft)}
+  .d-tabel tr.dipilih td{background:none}
+  .d-urut li{flex-wrap:wrap}
+  .d-urut-tombol{width:100%;justify-content:flex-end}
+  .d-kolom-30{gap:2px;height:140px}
+}

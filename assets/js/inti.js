@@ -121,6 +121,12 @@ function normMapel(m) {
   if (a) return a;
   return t === t.toLowerCase() ? t.replace(/(^|\s)(\S)/g, (_, s, c) => s + c.toUpperCase()) : t;
 }
+// Urutan sorotan diatur admin (pengaturan "urutan_sorot" = daftar id dipisah koma); sisanya terbaru lebih dulu.
+function urutkanSorotan(list, urutan) {
+  const u = String(urutan || '').split(',').map(s => s.trim()).filter(Boolean);
+  const pos = id => { const i = u.indexOf(id); return i === -1 ? 1e9 : i; };
+  return list.slice().sort((a, b) => (pos(a.id) - pos(b.id)) || (b.waktu - a.waktu));
+}
 const isBaru = g => g.waktu && (Date.now() - g.waktu) < 14 * 864e5;
 function normalGame(g) {
   return Object.assign({}, g, {

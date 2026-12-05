@@ -8,11 +8,13 @@
 
 /* ================= STATE ================= */
 let GAMES = [], KOMENTAR = [], GALERI = [], FOTO_TUNGGU = [], SETTINGS = {}, ONLINE = 0, DIMUAT = 0;
+let LAPORAN = [], HARIAN = [], CEKLINK = [], VERSI = 0;           // dari Code.gs versi 2 (tahap 2)
+const PILIH = new Set();                                             // game yang dicentang untuk aksi massal
 const cariGame = id => GAMES.find(x => x.id === id);              // dipakai sampulCadangan() di inti.js
 const PORTAL = new URL('../', location.href).href;                  // alamat portal (satu tingkat di atas admin/)
 const SIMPAN_SANDI = 'yukmain_admin';
 const BAGIAN = {
-  beranda: 'Beranda', game: 'Semua game', ajuan: 'Ajuan & draft', kreator: 'Kreator & sekolah', statistik: 'Statistik',
+  beranda: 'Beranda', game: 'Semua game', ajuan: 'Ajuan & draft', laporan: 'Laporan & cek link', kreator: 'Kreator & sekolah', statistik: 'Statistik',
   galeri: 'Galeri', pesan: 'Pesan pengunjung', tampilan: 'Tampilan portal', pengaturan: 'Pengaturan & cadangan'
 };
 const KUNCI_SETELAN = ['pengumuman', 'nama_pengembang', 'foto_pengembang', 'bio_pengembang', 'link_saweria', 'sosmed_instagram', 'sosmed_youtube', 'sosmed_portofolio',
@@ -74,7 +76,9 @@ function kompresFoto(file, maxDim, q) {
 function hitungMasalah() {
   const judul = {};
   GAMES.forEach(g => { const k = kunciNama(g.judul); judul[k] = (judul[k] || 0) + 1; });
+  const rusak = {}; CEKLINK.forEach(c => { if (c.hasil === 'rusak') rusak[c.gameId] = 1; });
   const aturan = [
+    { k: 'rusak', l: 'Link rusak (hasil cek otomatis)', s: 'Link game tidak bisa dibuka saat dicek server. Perbaiki atau sembunyikan.', f: g => !!rusak[g.id] },
     { k: 'sampul', l: 'Belum punya gambar sampul', s: 'Sampul otomatis dipakai. Gambar asli membuat kartu lebih menarik.', f: g => !amanUrl(g.thumbnail) || String(g.thumbnail).indexOf('data:') === 0 },
     { k: 'link', l: 'Link game perlu dicek', s: 'Bukan https, atau link GitHub "blob" yang tidak bisa dimainkan.', f: g => !/^https:\/\//i.test(String(g.url || '').trim()) || /github\.com\/[^/]+\/[^/]+\/blob\//i.test(g.url) },
     { k: 'kembar', l: 'Judul kembar', s: 'Ada lebih dari satu game dengan judul yang sama.', f: g => judul[kunciNama(g.judul)] > 1 },
@@ -108,6 +112,9 @@ async function muatSemua(diam) {
   if (!TOKEN) return false;
   if (!adm || !adm.ok || !Array.isArray(adm.data)) { $('infoMuat').textContent = 'Gagal memuat data. Periksa internet lalu tekan 🔄.'; return false; }
   GAMES = adm.data.map(normalGame).filter(g => g.id);
+  VERSI = Number(adm.versi) || 0;
+  LAPORAN = adm.laporan || []; HARIAN = adm.harian || []; CEKLINK = adm.ceklink || [];
+  PILIH.forEach(id => { if (!cariGame(id)) PILIH.delete(id); });
   if (pub && pub.ok) { KOMENTAR = pub.komentar || []; GALERI = pub.galeri || []; SETTINGS = pub.settings || {}; ONLINE = pub.online || 0; }
   FOTO_TUNGGU = foto && foto.ok ? (foto.data || []) : [];
   DIMUAT = Date.now();
@@ -164,7 +171,7 @@ function pindah() {
 addEventListener('hashchange', pindah);
 function renderBagian(b) {
   if (!GAMES.length && !DIMUAT) return;
-  ({ beranda: renderBeranda, game: renderTabelGame, ajuan: renderAjuan, kreator: renderKreator, statistik: renderStatistik,
+  ({ beranda: renderBeranda, game: renderTabelGame, ajuan: renderAjuan, laporan: renderLaporan, kreator: renderKreator, statistik: renderStatistik,
     galeri: renderGaleriAdmin, pesan: renderPesan, tampilan: renderSorotAdmin, pengaturan: renderTautan })[b]();
 }
 function renderSemua() {
@@ -175,6 +182,8 @@ function renderSemua() {
   $('nFoto').textContent = FOTO_TUNGGU.length || '';
   $('nPesan').textContent = KOMENTAR.length || '';
   $('titikAjuan').hidden = !nA;
+  const nL = jumlahLaporan();
+  $('nLaporan').textContent = nL || ''; $('titikLaporan').hidden = !nL;
   $('infoMuat').textContent = DIMUAT ? 'Data diperbarui ' + new Date(DIMUAT).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
   renderBagian(bagianAktif());
 }
@@ -213,12 +222,13 @@ function renderBeranda() {
   const kosongFase = perFase.filter(f => f.n < 3).map(f => f.l.replace(/^\S+\s/, ''));
   $('b-beranda').innerHTML = `
     <div class="d-sapa"><div><h2>${salam}, Admin 👋</h2><p>${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
-      ${nA ? `<a class="d-sapa-ajak" href="#ajuan">⏳ <b>${nA} karya</b> menunggu persetujuanmu →</a>` : '<span class="d-sapa-ajak tenang">✅ Tidak ada ajuan yang menunggu</span>'}</div>
+      <span class="d-sapa-baris">${nA ? `<a class="d-sapa-ajak" href="#ajuan">⏳ <b>${nA} karya</b> menunggu persetujuan →</a>` : '<span class="d-sapa-ajak tenang">✅ Tidak ada ajuan yang menunggu</span>'}
+      ${jumlahLaporan() ? `<a class="d-sapa-ajak" href="#laporan">⚠️ <b>${jumlahLaporan()}</b> laporan / link rusak →</a>` : ''}</span></div>
     <div class="d-angka-grid">
       ${kartuAngka('🎮', fmt(T.length), 'Game tayang', nD ? fmt(nD) + ' disembunyikan' : 'semua tayang', '#game')}
       ${kartuAngka('⏳', fmt(nA), 'Menunggu persetujuan', 'kiriman kontributor', '#ajuan')}
-      ${kartuAngka('▶️', fmt(klik), 'Kali dimainkan', 'rata-rata ' + fmt(Math.round(klik / Math.max(1, T.length))) + ' per game', '#statistik')}
-      ${kartuAngka('👀', fmt(SETTINGS.total_pengunjung), 'Kunjungan', fmt(SETTINGS.pengunjung_unik) + ' pengunjung unik')}
+      ${kartuAngka('▶️', fmt(klik), 'Kali dimainkan', HARIAN.length ? '+' + fmt(jumlahHari('dimainkan', 7)) + ' dalam 7 hari' : 'rata-rata ' + fmt(Math.round(klik / Math.max(1, T.length))) + ' per game', '#statistik')}
+      ${kartuAngka('👀', fmt(SETTINGS.total_pengunjung), 'Kunjungan', HARIAN.length ? '+' + fmt(jumlahHari('kunjungan', 7)) + ' dalam 7 hari · ' + fmt(SETTINGS.pengunjung_unik) + ' unik' : fmt(SETTINGS.pengunjung_unik) + ' pengunjung unik', '#statistik')}
       ${kartuAngka('🟢', fmt(ONLINE), 'Sedang online', 'perkiraan saat ini')}
       ${kartuAngka('💬', fmt(KOMENTAR.length), 'Pesan', fmt(pesan7) + ' dalam 7 hari', '#pesan')}
     </div>
@@ -265,6 +275,8 @@ function isiPilihanFilter() {
   $('gKat').innerHTML = '<option value="">Semua kategori</option>' + KATEGORI.map(k => `<option value="${esc(k.n)}">${k.i} ${esc(k.n)}</option>`).join('');
   $('gFase').innerHTML = '<option value="">Semua fase</option>' + FASE.map(f => `<option value="${esc(f.k)}">${f.i} ${esc(f.s)}</option>`).join('');
   $('inKategori').innerHTML = KATEGORI.map(k => `<option>${esc(k.n)}</option>`).join('');
+  $('massalFase').innerHTML = '<option value="">Ubah fase…</option>' + FASE.map(f => `<option value="${esc(f.k)}">${f.i} ${esc(f.s)}</option>`).join('');
+  $('massalKat').innerHTML = '<option value="">Ubah kategori…</option>' + KATEGORI.map(k => `<option value="${esc(k.n)}">${k.i} ${esc(k.n)}</option>`).join('');
   $('inFase').innerHTML = FASE.map(f => `<option value="${esc(f.k)}">${esc(f.j)}${f.k !== 'Umum' ? ' (' + esc(f.k) + ')' : ''}</option>`).join('');
 }
 function syncFilterUI() { $('gCari').value = G.q; $('gKat').value = G.kat; $('gFase').value = G.fase; $('gStatus').value = G.status; $('gUrut').value = G.urut; }
@@ -294,13 +306,15 @@ function renderTabelGame() {
   syncFilterUI();
   const list = saringGame(), tampil = list.slice(0, G.tampil);
   const aktif = G.q || G.kat || G.fase || G.status;
-  $('gInfo').innerHTML = `Menampilkan <b>${fmt(tampil.length)}</b> dari ${fmt(list.length)} game${aktif ? ` · <button type="button" class="d-link" data-act="reset-filter">Hapus filter</button>` : ''}`;
+  $('gInfo').innerHTML = `Menampilkan <b>${fmt(tampil.length)}</b> dari ${fmt(list.length)} game${aktif ? ` · <button type="button" class="d-link" data-act="reset-filter">Hapus filter</button>` : ''}${list.length ? ` · <button type="button" class="d-link" data-act="pilih-semua">Pilih semua ${fmt(list.length)}</button>` : ''}`;
+  perbaruiMassal();
   if (!list.length) { $('gTabel').innerHTML = '<div class="d-kosong">Tidak ada game yang cocok.</div>'; return; }
   $('gTabel').innerHTML = `<table class="d-tabel">
-    <thead><tr><th>Game</th><th>Fase</th><th>Pembuat</th><th class="kanan">Dimainkan</th><th>Status</th><th class="kanan">Aksi</th></tr></thead>
+    <thead><tr><th class="d-sel-pilih"><input type="checkbox" id="gPilihSemua" aria-label="Pilih semua game yang cocok dengan filter" ${list.every(g => PILIH.has(g.id)) ? 'checked' : ''}></th><th>Game</th><th>Fase</th><th>Pembuat</th><th class="kanan">Dimainkan</th><th>Status</th><th class="kanan">Aksi</th></tr></thead>
     <tbody>${tampil.map(g => {
       const id = esc(g.id), url = amanUrl(g.url), k = katInfo(g.kategori);
-      return `<tr class="${g.sembunyi ? 'redup' : ''}">
+      return `<tr class="${g.sembunyi ? 'redup' : ''}${PILIH.has(g.id) ? ' dipilih' : ''}">
+        <td class="d-sel-pilih"><label><input type="checkbox" class="d-pilih" data-id="${id}" ${PILIH.has(g.id) ? 'checked' : ''} aria-label="Pilih ${esc(g.judul)}"><span>Pilih</span></label></td>
         <td class="d-sel-game"><button type="button" class="d-judul-game" data-act="edit" data-id="${id}">${thumbHTML(g)}<span><b>${esc(g.judul)}</b><small>${k.i} ${esc(g.kategori)} · ${esc(g.mapel)}${g.sumber === 'kontributor' ? ' · 🌱 Kontributor' : ''}</small></span></button></td>
         <td data-l="Fase">${esc(faseInfo(g.fase).s)}</td>
         <td data-l="Pembuat"><span class="d-2baris"><b>${esc(g.creator)}</b><small>${esc(kosongIsi(g.sekolah) ? '-' : g.sekolah)}</small></span></td>
@@ -412,6 +426,7 @@ function renderStatistik() {
       ${kartuAngka('🌱', fmt(nKontributor), 'Karya kontributor', fmt(T.length - nKontributor) + ' pilihan kurator')}
       ${kartuAngka('🖼️', Math.round(denganSampul / Math.max(1, T.length) * 100) + '%', 'Punya gambar sampul', fmt(T.length - denganSampul) + ' masih otomatis')}
     </div>
+    ${kartuTren()}
     <div class="d-kartu">
       <h3>📅 Karya masuk per bulan <small>(12 bulan terakhir, termasuk yang disembunyikan)</small></h3>
       <div class="d-kolom">${bulan.map(b => `<div class="d-kolom-item" title="${esc(b.l)}: ${b.n} karya"><span class="d-kolom-n">${b.n || ''}</span><span class="d-kolom-batang" style="height:${Math.max(b.n ? 4 : 0, Math.round(b.n / maksB * 100))}%"></span><span class="d-kolom-l">${esc(b.l)}</span></div>`).join('')}</div>
@@ -543,8 +558,9 @@ async function hapusGame(id) {
 
 /* ================= SOROTAN (Tampilan portal) ================= */
 function renderSorotAdmin() {
-  const S = tayang().filter(g => g.sorot).sort((a, b) => b.waktu - a.waktu);
-  $('daftarSorot').innerHTML = S.length ? `<ol class="d-mini">${S.map(g => `<li><span class="d-mini-isi">${thumbHTML(g, 'd-thumb kecil')}<span><b>${esc(g.judul)}</b><small>${esc(faseInfo(g.fase).s)} · ${fmt(g.clicks)}x dimainkan</small></span></span><button class="btn btn-sm btn-danger" data-act="lepas-sorot" data-id="${esc(g.id)}">Lepas</button></li>`).join('')}</ol>`
+  const S = urutkanSorotan(tayang().filter(g => g.sorot), SETTINGS.urutan_sorot);
+  $('daftarSorot').innerHTML = S.length ? `<ol class="d-mini d-urut">${S.map((g, i) => `<li><span class="d-urut-no">${i + 1}</span><span class="d-mini-isi">${thumbHTML(g, 'd-thumb kecil')}<span><b>${esc(g.judul)}</b><small>${esc(faseInfo(g.fase).s)} · ${fmt(g.clicks)}x dimainkan</small></span></span>
+      <span class="d-urut-tombol"><button class="btn btn-sm btn-ghost" data-act="sorot-geser" data-id="${esc(g.id)}" data-v="-1" ${i ? '' : 'disabled'} aria-label="Naikkan">↑</button><button class="btn btn-sm btn-ghost" data-act="sorot-geser" data-id="${esc(g.id)}" data-v="1" ${i < S.length - 1 ? '' : 'disabled'} aria-label="Turunkan">↓</button><button class="btn btn-sm btn-danger" data-act="lepas-sorot" data-id="${esc(g.id)}">Lepas</button></span></li>`).join('')}</ol>`
     : '<p class="info-box d-peringatan">Belum ada sorotan. Portal sedang menampilkan 4 game terpopuler.</p>';
   renderCariSorot();
 }
@@ -668,6 +684,134 @@ function unduhJSON() {
   toast('File cadangan (JSON) diunduh.');
 }
 
+/* ================= TAHAP 2: LAPORAN, CEK LINK, TREN, MASSAL, URUTAN SOROTAN ================= */
+const ALASAN = { 'tidak-bisa-dibuka': '🚫 Tidak bisa dibuka', macet: '🐢 Macet / lambat', 'isi-salah': '❌ Isi / jawaban salah', lainnya: '💬 Lainnya' };
+const perluBackendBaru = () => { if (VERSI >= 2) return false; toast('Fitur ini aktif setelah Code.gs versi baru dipasang & di-deploy.'); return true; };
+const kotakBackendLama = () => VERSI >= 2 ? '' : `<div class="info-box d-peringatan" style="margin-bottom:16px">🔧 <b>Code.gs versi baru belum dipasang.</b> Laporan pengunjung, cek link otomatis, tren harian, aksi massal, dan urutan sorotan aktif setelah Code.gs diperbarui dan di-deploy ulang (langkahnya di README bagian Backend).</div>`;
+function jumlahLaporan() {
+  const g = {}; LAPORAN.forEach(l => { if (l.status === 'baru') g[l.gameId] = 1; });
+  CEKLINK.forEach(c => { if (c.hasil === 'rusak') g[c.gameId] = 1; });
+  return Object.keys(g).length;
+}
+function jumlahHari(k, n) {
+  const batas = new Date(); batas.setDate(batas.getDate() - (n - 1));
+  const mulai = tglKunci(batas);
+  return HARIAN.filter(h => h.tanggal >= mulai).reduce((s, h) => s + (Number(h[k]) || 0), 0);
+}
+function tglKunci(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function kartuTren() {
+  if (!HARIAN.length) return `<div class="d-kartu"><h3>📈 Tren harian</h3><p class="catatan">${VERSI >= 2 ? 'Data harian mulai dicatat sejak Code.gs versi baru dipasang. Grafik muncul setelah ada kunjungan.' : 'Aktif setelah Code.gs versi baru dipasang & di-deploy.'}</p></div>`;
+  const peta = {}; HARIAN.forEach(h => { peta[h.tanggal] = h; });
+  const hari = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); hari.push(d); }
+  const grafik = (k, warna) => {
+    const n = hari.map(d => Number((peta[tglKunci(d)] || {})[k]) || 0), maks = Math.max(1, ...n), iMaks = n.lastIndexOf(maks);
+    return `<div class="d-kolom d-kolom-30">${hari.map((d, i) => `<div class="d-kolom-item" title="${d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}: ${n[i]}"><span class="d-kolom-n">${n[i] && (i === iMaks || i === 29) ? n[i] : ''}</span><span class="d-kolom-batang" style="height:${Math.max(n[i] ? 4 : 0, Math.round(n[i] / maks * 100))}%;${warna ? 'background:' + warna : ''}"></span><span class="d-kolom-l">${i % 5 === 4 || i === 29 ? d.getDate() + '/' + (d.getMonth() + 1) : ''}</span></div>`).join('')}</div>`;
+  };
+  return `<div class="d-dua">
+    <div class="d-kartu"><h3>▶️ Dimainkan per hari <small>30 hari terakhir · ${fmt(jumlahHari('dimainkan', 7))} dalam 7 hari</small></h3>${grafik('dimainkan')}</div>
+    <div class="d-kartu"><h3>👀 Kunjungan per hari <small>30 hari terakhir · ${fmt(jumlahHari('kunjungan', 7))} dalam 7 hari</small></h3>${grafik('kunjungan', 'linear-gradient(180deg,var(--mpi),#0369A1)')}</div>
+  </div>`;
+}
+function renderLaporan() {
+  const terbuka = LAPORAN.filter(l => l.status === 'baru'), kel = {};
+  terbuka.forEach(l => { (kel[l.gameId] = kel[l.gameId] || []).push(l); });
+  const ids = Object.keys(kel).sort((a, b) => kel[b].length - kel[a].length);
+  const tombolGame = (gid, url) => { const g = cariGame(gid), u = amanUrl(url || (g && g.url)); return `${u ? `<a class="btn btn-sm btn-ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">▶ Coba buka</a>` : ''}${g ? `<button class="btn btn-sm btn-ghost" data-act="edit" data-id="${esc(gid)}">✏️ Ubah</button>` : ''}`; };
+  const judulGame = (gid, cadangan) => { const g = cariGame(gid); return g ? `${thumbHTML(g, 'd-thumb kecil')}<span><b>${esc(g.judul)}</b><small>${esc(faseInfo(g.fase).s)} · ${esc(g.creator)}${g.sembunyi ? ' · tersembunyi' : ''}</small></span>` : `<span><b>${esc(cadangan || gid)}</b><small>game sudah dihapus</small></span>`; };
+  const cek = CEKLINK.slice(), waktuCek = cek.reduce((m, c) => Math.max(m, c.waktu), 0);
+  const nOk = cek.filter(c => c.hasil === 'ok').length, rusak = cek.filter(c => c.hasil === 'rusak'), manual = cek.filter(c => c.hasil === 'cek');
+  const selesai = LAPORAN.filter(l => l.status !== 'baru').sort((a, b) => b.waktu - a.waktu);
+  $('b-laporan').innerHTML = kotakBackendLama() + `
+    <div class="d-kartu">
+      <h3>📨 Laporan dari pengunjung <small>${terbuka.length ? terbuka.length + ' laporan untuk ' + ids.length + ' game' : 'tombol "Game tidak bisa dibuka?" di jendela detail game'}</small></h3>
+      ${ids.length ? ids.map(gid => `<article class="d-lapor">
+        <div class="d-lapor-kepala"><span class="d-mini-isi">${judulGame(gid, kel[gid][0].judul)}</span><em>${kel[gid].length}×</em></div>
+        <ul>${kel[gid].sort((a, b) => b.waktu - a.waktu).map(l => `<li><span class="d-lencana ${l.alasan === 'tidak-bisa-dibuka' ? 'merah' : 'kuning'}">${ALASAN[l.alasan] || esc(l.alasan)}</span> ${l.keterangan ? '“' + esc(l.keterangan) + '”' : '<small>tanpa keterangan</small>'} <small>· ${esc(relatif(l.waktu))}</small></li>`).join('')}</ul>
+        <div class="d-tombol-baris">${tombolGame(gid)}<button class="btn btn-sm btn-success" data-act="laporan-selesai" data-id="${esc(gid)}">✅ Sudah dicek / beres</button></div></article>`).join('')
+        : '<p class="catatan">🎉 Tidak ada laporan baru.</p>'}
+    </div>
+    <div class="d-kartu">
+      <h3>🔗 Cek link otomatis <small>${waktuCek ? 'terakhir dicek ' + esc(relatif(waktuCek)) : 'belum pernah dicek'} · otomatis tiap pagi</small></h3>
+      <div class="d-cek-ringkas">
+        <span class="d-lencana hijau">✅ ${fmt(nOk)} lancar</span><span class="d-lencana kuning">🔍 ${fmt(manual.length)} perlu dicek manual</span><span class="d-lencana merah">❌ ${fmt(rusak.length)} rusak</span>
+        <button class="btn btn-sm btn-soft" data-act="cek-link">🔄 Cek semua link sekarang</button>
+      </div>
+      ${rusak.concat(manual).length ? `<ul class="d-cek-daftar">${rusak.concat(manual).map(c => `<li><span class="d-mini-isi">${judulGame(c.gameId, c.judul)}</span>
+        <span class="d-cek-ket"><span class="d-lencana ${c.hasil === 'rusak' ? 'merah' : 'kuning'}">${c.hasil === 'rusak' ? '❌ Rusak' : '🔍 Cek manual'}${c.kode ? ' · ' + c.kode : ''}</span><small>${esc(c.keterangan)}</small></span>
+        <span class="d-tombol-baris">${tombolGame(c.gameId, c.url)}</span></li>`).join('')}</ul>`
+        : (cek.length ? '<p class="catatan">🎉 Semua link bisa dibuka.</p>' : '')}
+      <p class="catatan" style="margin-top:10px">"Perlu dicek manual" artinya situs game menolak dicek oleh robot (umum untuk Canva, Wordwall, dll.). Biasanya tetap bisa dibuka pengunjung.</p>
+    </div>
+    ${selesai.length ? `<details class="d-kartu"><summary><b>🗂️ Laporan yang sudah beres (${selesai.length}, 90 hari terakhir)</b></summary>
+      <ul class="d-riwayat">${selesai.map(l => `<li><b>${esc(l.judul)}</b> · ${ALASAN[l.alasan] || esc(l.alasan)}${l.keterangan ? ' · “' + esc(l.keterangan) + '”' : ''} <small>· ${esc(tgl(l.waktu))}</small></li>`).join('')}</ul></details>` : ''}`;
+}
+async function selesaikanLaporan(gid) {
+  if (perluBackendBaru()) return;
+  const j = await kirim({ action: 'laporan_selesai', gameId: gid });
+  if (!j || !j.ok) { toast('Gagal menyimpan. Coba lagi.'); return; }
+  LAPORAN.forEach(l => { if (l.gameId === gid) l.status = 'selesai'; });
+  renderSemua(); toast('Laporan ditandai beres.');
+}
+async function cekLinkSekarang(btn) {
+  if (perluBackendBaru()) return;
+  btn.disabled = true; btn.textContent = '⏳ Mengecek ' + GAMES.filter(g => g.url).length + ' link… (1–2 menit)';
+  const j = await kirim({ action: 'cek_link' });
+  btn.disabled = false; btn.textContent = '🔄 Cek semua link sekarang';
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal mengecek. Coba lagi nanti.'); return; }
+  CEKLINK = j.ceklink || []; renderSemua();
+  toast(j.rusak ? '⚠️ ' + j.rusak + ' link rusak ditemukan.' : '✅ Semua ' + j.jumlah + ' link sudah dicek.');
+}
+// ---- Aksi massal ----
+function perbaruiMassal() {
+  $('gMassal').hidden = !PILIH.size;
+  $('gMassalN').textContent = PILIH.size + ' dipilih';
+  $('massalFase').value = ''; $('massalKat').value = '';
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('d-pilih')) {
+    if (t.checked) PILIH.add(t.dataset.id); else PILIH.delete(t.dataset.id);
+    const tr = t.closest('tr'); if (tr) tr.classList.toggle('dipilih', t.checked);
+    perbaruiMassal();
+  } else if (t.id === 'gPilihSemua') {
+    saringGame().forEach(g => { if (t.checked) PILIH.add(g.id); else PILIH.delete(g.id); });
+    renderTabelGame();
+  } else if (t.id === 'massalFase' && t.value) aksiMassal('fase', t.value);
+  else if (t.id === 'massalKat' && t.value) aksiMassal('kategori', t.value);
+});
+async function aksiMassal(jenis, nilai) {
+  const ids = Array.from(PILIH); if (!ids.length) return;
+  if (perluBackendBaru()) { perbaruiMassal(); return; }
+  const UBAH = { tayang: { sembunyi: false }, sembunyi: { sembunyi: true }, sorot: { sorot: true }, 'lepas-sorot': { sorot: false } };
+  const ubah = jenis === 'fase' ? { fase: nilai } : jenis === 'kategori' ? { kategori: nilai } : UBAH[jenis];
+  const label = { tayang: 'tayangkan', sembunyi: 'sembunyikan', sorot: 'jadikan sorotan', 'lepas-sorot': 'lepas dari sorotan', hapus: 'HAPUS PERMANEN',
+    fase: 'ubah fasenya ke ' + (faseInfo(nilai) || {}).j, kategori: 'ubah kategorinya ke ' + nilai }[jenis];
+  if (!confirm(`${ids.length} game akan di-${label}.${jenis === 'hapus' ? '\nTindakan ini tidak bisa dibatalkan.' : ''} Lanjutkan?`)) { perbaruiMassal(); return; }
+  const j = await kirim(jenis === 'hapus' ? { action: 'hapus_massal', gameIds: ids } : { action: 'ubah_massal', gameIds: ids, ubah: ubah });
+  if (!j || !j.ok) { toast((j && j.error) || 'Gagal menyimpan. Coba lagi.'); perbaruiMassal(); return; }
+  if (jenis === 'hapus') GAMES = GAMES.filter(g => !PILIH.has(g.id));
+  else GAMES = GAMES.map(g => {
+    if (!PILIH.has(g.id)) return g;
+    const b = normalGame(Object.assign({}, g, ubah));
+    if (ubah.sembunyi === false && isAjuan(g)) b.status = 'disetujui';
+    return b;
+  });
+  PILIH.clear(); renderSemua();
+  toast(`${j.jumlah} game diperbarui.${j.email ? ' ' + j.email + ' pengaju dikabari lewat email.' : ''}`);
+}
+// ---- Urutan sorotan ----
+async function geserSorot(id, arah) {
+  if (perluBackendBaru()) return;
+  const S = urutkanSorotan(tayang().filter(g => g.sorot), SETTINGS.urutan_sorot).map(g => g.id);
+  const i = S.indexOf(id), j2 = i + arah; if (i < 0 || j2 < 0 || j2 >= S.length) return;
+  S[i] = S[j2]; S[j2] = id;
+  const lama = SETTINGS.urutan_sorot; SETTINGS.urutan_sorot = S.join(','); renderSorotAdmin();
+  const j = await kirim({ action: 'simpan_pengaturan', settings: { urutan_sorot: SETTINGS.urutan_sorot } });
+  if (!j || !j.ok) { SETTINGS.urutan_sorot = lama; renderSorotAdmin(); toast('Gagal menyimpan urutan.'); return; }
+  toast('Urutan sorotan disimpan.');
+}
+
 /* ================= TEMA ================= */
 function pasangTema(t) {
   document.documentElement.setAttribute('data-tema', t);
@@ -699,6 +843,12 @@ document.addEventListener('click', e => {
     case 'lepas-sorot': ubahCepat(id, { sorot: false }, 'Sorotan dilepas.'); break;
     case 'pasang-sorot': ubahCepat(id, { sorot: true }, 'Jadi sorotan.'); $('cariSorot').value = ''; break;
     case 'lagi': G.tampil += 40; renderTabelGame(); break;
+    case 'massal': aksiMassal(v); break;
+    case 'massal-batal': PILIH.clear(); renderTabelGame(); break;
+    case 'pilih-semua': saringGame().forEach(g => PILIH.add(g.id)); renderTabelGame(); break;
+    case 'sorot-geser': geserSorot(id, Number(v)); break;
+    case 'laporan-selesai': selesaikanLaporan(id); break;
+    case 'cek-link': cekLinkSekarang(el); break;
     case 'reset-filter': Object.assign(G, { q: '', kat: '', fase: '', status: '', tampil: 40 }); renderTabelGame(); break;
     case 'saring-fase': Object.assign(G, { q: '', kat: '', fase: v, status: '', tampil: 40 }); location.hash = '#game'; renderTabelGame(); break;
     case 'saring-masalah': e.preventDefault(); Object.assign(G, { q: '', kat: '', fase: '', status: 'masalah', tampil: 40 }); location.hash = '#game'; renderTabelGame(); break;

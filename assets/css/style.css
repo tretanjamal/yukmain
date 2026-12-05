@@ -955,6 +955,12 @@ a.kartu-judul{color:inherit;text-decoration:none}
 }
 .paket-ajak{color:var(--primary)}
 .detail-lapor{margin-top:12px;text-align:center}
+.lapor-kotak{margin-top:12px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:10px}
+.lapor-judul{font-weight:800;font-size:.92rem}
+.lapor-kotak .chip{min-height:36px;font-size:.8rem;padding:0 12px}
+.lapor-kotak .input{min-height:42px}
+.lapor-tombol{display:flex;gap:8px}
+.lapor-kotak .catatan{font-size:.76rem}
 .paket-intro{margin-bottom:14px;font-size:.86rem}
 .paket-hitung{margin:14px 0 8px;font-size:.9rem}
 .paket-daftar{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}

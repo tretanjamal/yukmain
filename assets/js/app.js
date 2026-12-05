@@ -14,7 +14,7 @@ let SETTINGS = {
   foto_pengembang: '', link_saweria: 'https://saweria.co', sosmed_instagram: '', sosmed_youtube: '', sosmed_portofolio: '',
   adsense_code: '', total_pengunjung: 0, pengunjung_unik: 0, pengumuman: '', wa_admin: '', qris_gambar: '',
   unggulan_label: '', unggulan_judul: '', unggulan_deskripsi: '', unggulan_link: '', unggulan_tombol: '',
-  peran_pengembang: '', hakcipta_gambar: '', hakcipta_sejak: '', hakcipta_teks: '', hakcipta_daftar: ''
+  peran_pengembang: '', hakcipta_gambar: '', hakcipta_sejak: '', hakcipta_teks: '', hakcipta_daftar: '', urutan_sorot: ''
 };
 const S = { kategori: 'Semua', fase: 'Semua', mapel: 'Semua', sort: 'populer', q: '', fav: false, paket: null };
 // Paket Kelas: ?paket=id1,id2,…&judul=… → hanya game pilihan guru yang tampil.
@@ -278,7 +278,7 @@ function renderGrid() {
 let sorotanIdx = 0, sorotanTimer = null, jedaSorotan = false;
 function renderSorotan() {
   const w = $('wadahSorotan');
-  let list = terlihat().filter(g => g.sorot).sort((a, b) => b.waktu - a.waktu), label = '⭐ SOROTAN';
+  let list = urutkanSorotan(terlihat().filter(g => g.sorot), SETTINGS.urutan_sorot), label = '⭐ SOROTAN';
   if (!list.length) { list = terlihat().sort((a, b) => b.clicks - a.clicks).slice(0, 4); label = '🔥 TERPOPULER'; }
   clearInterval(sorotanTimer);
   if (!list.length) { w.innerHTML = '<div class="sorotan-kosong">🎮</div>'; return; }
@@ -371,6 +371,7 @@ function bukaDetail(id) {
     navigator.share ? `<button class="aksi-kotak" data-act="share" data-id="${sid}">${ic('share')}Bagikan</button>` : ''
   ].filter(Boolean).slice(0, 4).join('');
   $('detailMain').dataset.id = g.id; $('detailFav').dataset.id = g.id; $('detailLapor').dataset.id = g.id; $('detailFav').setAttribute('aria-pressed', FAV.has(g.id));
+  resetLapor(g.id);
   SoundEffects.klik(); bukaModal('modalDetail');
   $('modalDetail').querySelector('.modal-scroll').scrollTop = 0;
 }
@@ -421,6 +422,27 @@ async function bagikanNative(id) {
   try { await navigator.share({ title: g.judul, text: g.judul + ' — ' + CONFIG.NAMA, url: linkGame(id) }); } catch (e) {}
 }
 /* ================= LAPOR GAME RUSAK ================= */
+/* Laporan langsung ke admin (sheet Laporan). Backend lama belum mengenal aksi "lapor" → lewat Papan Masukan. */
+const LAPOR_TERKIRIM = new Set();
+function resetLapor(id) {
+  $('laporKotak').hidden = true; $('laporKet').value = '';
+  pilihAlasanLapor('tidak-bisa-dibuka');
+  const b = $('detailLapor'), sudah = LAPOR_TERKIRIM.has(id);
+  b.hidden = false; b.disabled = sudah;
+  b.textContent = sudah ? '✅ Laporan sudah terkirim. Terima kasih!' : '⚠️ Game tidak bisa dibuka? Laporkan ke admin';
+}
+function pilihAlasanLapor(v) { document.querySelectorAll('#laporAlasan .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === v)); }
+function bukaFormLapor() { $('detailLapor').hidden = true; $('laporKotak').hidden = false; }
+async function kirimLapor(id) {
+  const g = cariGame(id); if (!g) return;
+  const pilih = document.querySelector('#laporAlasan .chip[aria-pressed="true"]');
+  const btn = $('laporKirim'); btn.disabled = true; btn.textContent = 'Mengirim…';
+  const j = await kirimApi({ action: 'lapor', gameId: id, alasan: pilih ? pilih.dataset.v : 'lainnya', keterangan: $('laporKet').value.trim() });
+  btn.disabled = false; btn.textContent = 'Kirim laporan';
+  if (j && j.ok) { LAPOR_TERKIRIM.add(id); resetLapor(id); SoundEffects.sukses(); tampilkanToast('✅ Laporan terkirim ke admin. Terima kasih!'); return; }
+  if (j && j.error && j.error !== 'unauthorized') { tampilkanToast(j.error); return; }
+  laporGame(id);
+}
 function laporGame(id) {
   const g = cariGame(id); if (!g) return;
   tutupSemuaModal();
@@ -796,7 +818,10 @@ document.addEventListener('click', e => {
     case 'wa': bagikanWA(id); break;
     case 'salin': salinLink(id); break;
     case 'share': bagikanNative(id); break;
-    case 'lapor': laporGame(id); break;
+    case 'lapor': bukaFormLapor(); break;
+    case 'lapor-alasan': pilihAlasanLapor(v); break;
+    case 'lapor-batal': resetLapor($('detailLapor').dataset.id); break;
+    case 'lapor-kirim': kirimLapor($('detailLapor').dataset.id); break;
     case 'paket-buat': SoundEffects.klik(); bukaPaket(); break;
     case 'paket-salin': paketAksi('salin'); break;
     case 'paket-wa': paketAksi('wa'); break;
