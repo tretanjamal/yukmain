@@ -147,6 +147,24 @@ jobs:
           rm -rf mitra-sumber/.git "$RUNNER_TEMP/situs/presentasi-mitra"
           cp -r mitra-sumber "$RUNNER_TEMP/situs/presentasi-mitra"
 
+      # Presentasi Diklat Game Edukasi (repo tretanjamal/presentasi-game-edukasi), terbit di yukmain.id/presentasi-game-edukasi/.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil Presentasi Game Edukasi
+        id: gamedu
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/presentasi-game-edukasi
+          path: gamedu-sumber
+          persist-credentials: false
+
+      - name: Pasang Presentasi Game Edukasi di folder /presentasi-game-edukasi
+        if: steps.gamedu.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rm -rf gamedu-sumber/.git gamedu-sumber/tools "$RUNNER_TEMP/situs/presentasi-game-edukasi"
+          cp -r gamedu-sumber "$RUNNER_TEMP/situs/presentasi-game-edukasi"
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 
