@@ -76,33 +76,8 @@ jobs:
             cp setor-sumber/alat/pengalih.html "$RUNNER_TEMP/situs/setor/$d/index.html"
           done
 
-      # Taneyan, portal karya guru Sampang (repo tretanjamal/taneyan), terbit di yukmain.id/taneyan/.
-      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
-      - name: Ambil Taneyan
-        id: taneyan
-        continue-on-error: true
-        uses: actions/checkout@v5
-        with:
-          repository: tretanjamal/taneyan
-          path: taneyan-sumber
-          persist-credentials: false
-
-      - name: Pasang Taneyan di folder /taneyan
-        if: steps.taneyan.outcome == 'success'
-        continue-on-error: true
-        run: |
-          rm -rf taneyan-sumber/.git "$RUNNER_TEMP/situs/taneyan"
-          cp -r taneyan-sumber "$RUNNER_TEMP/situs/taneyan"
-
-      # Halaman bagikan per karya Taneyan (yukmain.id/taneyan/k/<ID>/): judul dan sampul untuk pratinjau WhatsApp.
-      # Bila gagal, Taneyan tetap terbit; tombol bagikan memakai alamat karya biasa.
-      - name: Buat halaman bagikan Taneyan
-        if: steps.taneyan.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 5
-        run: |
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || true
-          node "$RUNNER_TEMP/situs/taneyan/alat/halaman-bagikan.mjs" "$RUNNER_TEMP/situs/taneyan"
+      # Taneyan (repo tretanjamal/taneyan) terbit sendiri di taneyan.com lewat Cloudflare Pages.
+      # yukmain.id/taneyan dialihkan ke sana oleh aturan pengalihan di Cloudflare.
 
       # Papan Data SD (repo tretanjamal/papan-data-sd), terbit di yukmain.id/papan-data-sd/.
       # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
