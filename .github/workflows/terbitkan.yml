@@ -140,6 +140,25 @@ jobs:
           rm -rf gamedu-sumber/.git gamedu-sumber/tools "$RUNNER_TEMP/situs/presentasi-game-edukasi"
           cp -r gamedu-sumber "$RUNNER_TEMP/situs/presentasi-game-edukasi"
 
+      # Surat untuk Ibu (repo tretanjamal/surat-untuk-ibu), terbit di yukmain.id/surat-untuk-ibu/.
+      # Jangan pindahkan alamatnya: barcode surat yang sudah dibagikan mengarah ke sana.
+      # Bila gagal diambil, Yuk Main tetap terbit seperti biasa.
+      - name: Ambil Surat untuk Ibu
+        id: surat
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: tretanjamal/surat-untuk-ibu
+          path: surat-sumber
+          persist-credentials: false
+
+      - name: Pasang Surat untuk Ibu di folder /surat-untuk-ibu
+        if: steps.surat.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rm -rf surat-sumber/.git "$RUNNER_TEMP/situs/surat-untuk-ibu"
+          cp -r surat-sumber "$RUNNER_TEMP/situs/surat-untuk-ibu"
+
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@v5
 

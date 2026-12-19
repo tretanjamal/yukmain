@@ -42,6 +42,7 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/papan-data-sd/')) return;    // Papan Data SD selalu dari internet, jangan disimpan
   if (url.pathname.startsWith('/presentasi-mitra/')) return; // Presentasi MITRA (klip video besar) selalu dari internet, jangan disimpan
   if (url.pathname.startsWith('/presentasi-game-edukasi/')) return; // Presentasi Diklat Game Edukasi selalu dari internet, agar perubahan langsung tampil
+  if (url.pathname.startsWith('/surat-untuk-ibu/')) return; // Surat untuk Ibu selalu dari internet, agar perubahan langsung tampil
   if (url.pathname.startsWith('/cv/')) return;              // CV interaktif selalu dari internet, agar perubahan langsung tampil
   if (url.pathname.indexOf(new URL(self.registration.scope).pathname + 'admin/') === 0) return;   // laman admin selalu dari internet
 
